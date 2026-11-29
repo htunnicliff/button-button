@@ -14,10 +14,13 @@ struct KeycodeBuilder: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 behaviorSection
-                keySection
-                if composition.behavior == .layerTap {
+                if composition.behavior != .oneShot && composition.behavior != .layerMod {
+                    keySection
+                }
+                if composition.behavior == .layerTap || composition.behavior == .layerMod {
                     layerSection
-                } else {
+                }
+                if composition.behavior != .layerTap {
                     modifierSection
                 }
                 preview
@@ -42,11 +45,17 @@ struct KeycodeBuilder: View {
         VStack(alignment: .leading, spacing: 8) {
             sectionTitle("Behavior")
             Picker("Behavior", selection: $composition.behavior) {
-                Text("Combo").tag(KeycodeComposition.Behavior.combo)
-                Text("Tap / Hold Mod").tag(KeycodeComposition.Behavior.modTap)
-                Text("Tap / Hold Layer").tag(KeycodeComposition.Behavior.layerTap)
+                Text("Combo (key with modifiers)").tag(KeycodeComposition.Behavior.combo)
+                if store.keycodeDialect == .current {
+                    Text("Tap for key, hold for modifiers").tag(KeycodeComposition.Behavior.modTap)
+                }
+                Text("Tap for key, hold for layer").tag(KeycodeComposition.Behavior.layerTap)
+                if store.keycodeDialect == .current {
+                    Divider()
+                    Text("One-shot modifiers").tag(KeycodeComposition.Behavior.oneShot)
+                    Text("Layer with modifiers").tag(KeycodeComposition.Behavior.layerMod)
+                }
             }
-            .pickerStyle(.segmented)
             .labelsHidden()
             Text(behaviorExplanation)
                 .font(.callout)
@@ -83,7 +92,8 @@ struct KeycodeBuilder: View {
 
     private var modifierSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionTitle(composition.behavior == .combo ? "Hold with" : "Modifiers when held")
+            sectionTitle(composition.behavior == .combo ? "Hold with"
+                         : composition.behavior == .oneShot ? "Modifiers for the next key" : "Modifiers when held")
             HStack(spacing: 6) {
                 ForEach(ModifierSet.all, id: \.1) { flag, symbol, name in
                     ModifierChip(symbol: symbol, name: name, isOn: composition.modifiers.contains(flag)) {
@@ -123,7 +133,8 @@ struct KeycodeBuilder: View {
     }
 
     private var preview: some View {
-        let code = keyTextIsValid ? composition.keycode : nil
+        let needsKey = composition.behavior != .oneShot && composition.behavior != .layerMod
+        let code = keyTextIsValid || !needsKey ? composition.keycode : nil
         return HStack(spacing: 14) {
             KeyCapView(label: code.map { store.label(for: $0) } ?? "?",
                        kind: code.map(KeycodeKind.init) ?? .empty,
@@ -161,6 +172,8 @@ struct KeycodeBuilder: View {
         case .combo: "Sends a key with modifiers held, like ⌘C or ⌃⇧Tab."
         case .modTap: "Tapping sends the key. Holding it acts as the modifiers instead. Esc on tap, Control on hold is a classic."
         case .layerTap: "Tapping sends the key. Holding it switches to a layer until you let go."
+        case .oneShot: "Tap it, and the modifiers apply to the next key you press. Handy for Shift without holding it."
+        case .layerMod: "Holding it switches to a layer and holds modifiers at the same time."
         }
     }
 
@@ -175,6 +188,10 @@ struct KeycodeBuilder: View {
             return "Tap: \(key). Hold: \(side)\(mods.joined(separator: " + "))"
         case .layerTap:
             return "Tap: \(key). Hold: \(store.layerName(composition.layer))"
+        case .oneShot:
+            return "\(side.capitalized)\(mods.joined(separator: " + ")) for the next key"
+        case .layerMod:
+            return "Hold: \(store.layerName(composition.layer)) with \(side)\(mods.joined(separator: " + "))"
         }
     }
 

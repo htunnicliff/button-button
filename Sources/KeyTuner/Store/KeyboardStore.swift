@@ -165,7 +165,8 @@ final class KeyboardStore {
     }
 
     var paletteCategories: [KeycodeCategory] {
-        Keycodes.categories(layers: layerCount, macroCount: macros.count, custom: customKeycodes)
+        Keycodes.categories(layers: layerCount, macroCount: macros.count, custom: customKeycodes,
+                            tapDanceCount: tapDanceCount, dialect: keycodeDialect)
     }
 
     /// Controls to ask the keyboard about: the definition's menus, or (without menus) every stock VIA menu.
@@ -207,7 +208,7 @@ final class KeyboardStore {
 
     var warning: String? {
         if let version = protocolVersion, version < 12 {
-            return "This firmware speaks VIA protocol \(version). KeyTuner uses the newer (v12+) keycodes, so some key names may be wrong."
+            return "This keyboard's firmware is older (VIA protocol \(version)) and numbers most special keys differently. KeyTuner only shows and assigns keys it can read safely: letters, numbers, modifiers, modifier combos and layer-taps. Others appear as hex codes."
         }
         guard let connected else { return nil }
         guard let definition else {
@@ -223,6 +224,12 @@ final class KeyboardStore {
 
     var hasUnsavedMacros: Bool { macros != savedMacros }
 
+    /// The keycode numbering the connected firmware uses.
+    var keycodeDialect: Keycodes.Dialect { Keycodes.Dialect(protocolVersion: protocolVersion) }
+
+    /// Tap dance slots the firmware offers (Vial only; zero on VIA).
+    var tapDanceCount: Int { 0 }
+
     func layerName(_ layer: Int) -> String {
         // Keychron's QMK keymaps use: 0 Mac, 1 Mac Fn, 2 Windows, 3 Windows Fn.
         if connected?.vendorID == 0x3434, layerCount == 4, (0..<4).contains(layer) {
@@ -232,7 +239,7 @@ final class KeyboardStore {
     }
 
     func label(for code: UInt16) -> String {
-        Keycodes.label(for: code, custom: customKeycodes)
+        Keycodes.label(for: code, custom: customKeycodes, dialect: keycodeDialect)
     }
 
     func keycode(row: Int, col: Int, layer: Int? = nil) -> UInt16? {
