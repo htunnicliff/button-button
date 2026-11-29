@@ -54,3 +54,16 @@ final class MacroCodecTests: XCTestCase {
         XCTAssertThrowsError(try MacroCodec.buildBuffer(["abcdef"], size: 4))
     }
 }
+
+final class VialMacroFormatTests: XCTestCase {
+    func testVialDelaysAreTwoBinaryBytes() throws {
+        XCTAssertEqual(try MacroCodec.encode("{delay 100}", format: .vial), [0x01, 0x04, 101, 1])
+        XCTAssertEqual(try MacroCodec.encode("{delay 600}", format: .vial), [0x01, 0x04, 91, 3])
+        XCTAssertThrowsError(try MacroCodec.encode("{delay 70000}", format: .vial))
+        let text = "a{delay 600}b{tap Enter}"
+        let bytes = try MacroCodec.encode(text, format: .vial)
+        XCTAssertEqual(MacroCodec.decode(bytes, format: .vial), text)
+        // A delay byte of 0x00 would end the macro if split as VIA; Vial splitting keeps 4 bytes.
+        XCTAssertEqual(MacroCodec.split(bytes + [0, 0x63, 0], count: 2, format: .vial).map(\.count), [bytes.count, 1])
+    }
+}

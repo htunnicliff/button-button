@@ -87,7 +87,8 @@ final class HIDDeviceHandle: @unchecked Sendable {
             packet[index] = byte
         }
         let command = packet[0]
-        let echo = min(max(echoLength, 1), request.count, HIDDeviceHandle.reportSize)
+        // Vial replies overwrite the packet from byte 0, so they are matched with an echo length of 0.
+        let echo = min(max(echoLength, 0), request.count, HIDDeviceHandle.reportSize)
         let semaphore = DispatchSemaphore(value: 0)
 
         lock.lock()
@@ -113,7 +114,7 @@ final class HIDDeviceHandle: @unchecked Sendable {
             response = nil
             lock.unlock()
             guard let reply else { continue }
-            if reply[..<echo].elementsEqual(packet[..<echo]) { return reply }
+            if echo == 0 || reply[..<echo].elementsEqual(packet[..<echo]) { return reply }
             if reply[0] == 0xFF { throw HIDError.unhandled(command) }
             // Anything else is an unrelated report; keep waiting for ours.
         }

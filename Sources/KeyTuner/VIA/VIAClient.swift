@@ -65,7 +65,8 @@ final class VIAClient: @unchecked Sendable {
                 do {
                     let reply = try transport.transact(bytes, echoLength: echo)
                     // 0xFF in place of the command byte is VIA's "unhandled command" answer.
-                    if reply.first == 0xFF, bytes.first != 0xFF { throw HIDError.unhandled(bytes.first ?? 0) }
+                    // (Replies matched without an echo, such as Vial's, may legitimately start with 0xFF.)
+                    if echo > 0, reply.first == 0xFF, bytes.first != 0xFF { throw HIDError.unhandled(bytes.first ?? 0) }
                     continuation.resume(returning: reply)
                 } catch {
                     continuation.resume(throwing: error)

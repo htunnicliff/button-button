@@ -29,7 +29,17 @@ enum MacroError: LocalizedError {
 /// 01 01 kc = tap, 01 02 kc = press, 01 03 kc = release, 01 04 "digits" | = delay.
 /// Macros are separated by 0x00.
 enum MacroCodec {
-    static func split(_ buffer: [UInt8], count: Int) -> [[UInt8]] {
+    /// How a firmware stores {delay} actions.
+    enum Format: Equatable {
+        /// VIA: 01 04, the milliseconds as ASCII digits, then "|".
+        case via
+        /// Vial: 01 04 then two bytes, ms % 255 + 1 and ms / 255 + 1 (so neither is zero).
+        case vial
+
+        static let vialMaxDelay = 254 + 254 * 255
+    }
+
+    static func split(_ buffer: [UInt8], count: Int, format: Format = .via) -> [[UInt8]] {
         var macros: [[UInt8]] = []
         var current: [UInt8] = []
         var index = 0
@@ -47,6 +57,8 @@ enum MacroCodec {
                 switch action {
                 case 0x01...0x03:
                     end = index + 3
+                case 0x04 where format == .vial:
+                    end = index + 4
                 case 0x04:
                     var cursor = index + 2
                     while cursor < buffer.count && buffer[cursor] != 0x7C && buffer[cursor] != 0x00 { cursor += 1 }
@@ -79,7 +91,7 @@ enum MacroCodec {
         return String(format: "0x%02X", code)
     }
 
-    static func decode(_ bytes: [UInt8]) -> String {
+    static func decode(_ bytes: [UInt8], format: Format = .via) -> String {
         var text = ""
         var index = 0
         while index < bytes.count {
@@ -92,6 +104,13 @@ enum MacroCodec {
                         let operation = ["tap", "down", "up"][Int(action) - 1]
                         text += "{\(operation) \(keyToken(bytes[index + 2]))}"
                         index += 3
+                        continue
+                    }
+                case 0x04 where format == .vial:
+                    if index + 3 < bytes.count, bytes[index + 2] != 0, bytes[index + 3] != 0 {
+                        let milliseconds = Int(bytes[index + 2]) - 1 + (Int(bytes[index + 3]) - 1) * 255
+                        text += "{delay \(milliseconds)}"
+                        index += 4
                         continue
                     }
                 case 0x04:
@@ -129,7 +148,7 @@ enum MacroCodec {
         return text
     }
 
-    static func encode(_ text: String) throws -> [UInt8] {
+    static func encode(_ text: String, format: Format = .via) throws -> [UInt8] {
         var output: [UInt8] = []
         let characters = Array(text)
         var index = 0
@@ -143,7 +162,7 @@ enum MacroCodec {
                 }
                 guard let close = characters[index...].firstIndex(of: "}") else { throw MacroError.unclosedToken }
                 let token = String(characters[(index + 1)..<close]).trimmingCharacters(in: .whitespaces)
-                output += try encodeToken(token)
+                output += try encodeToken(token, format: format)
                 index = close + 1
                 continue
             }
@@ -157,7 +176,7 @@ enum MacroCodec {
         return output
     }
 
-    private static func encodeToken(_ token: String) throws -> [UInt8] {
+    private static func encodeToken(_ token: String, format: Format) throws -> [UInt8] {
         let parts = token.split(separator: " ").map(String.init)
         guard let operation = parts.first?.lowercased() else { throw MacroError.badToken(token) }
         let arguments = Array(parts.dropFirst())
@@ -171,6 +190,10 @@ enum MacroCodec {
         case "delay":
             guard arguments.count == 1, let milliseconds = Int(arguments[0]), milliseconds >= 0 else {
                 throw MacroError.badToken(token)
+            }
+            if format == .vial {
+                guard milliseconds <= Format.vialMaxDelay else { throw MacroError.badToken(token) }
+                return [0x01, 0x04, UInt8(milliseconds % 255 + 1), UInt8(milliseconds / 255 + 1)]
             }
             return [0x01, 0x04] + Array(String(milliseconds).utf8) + [0x7C]
         case "raw":
@@ -187,11 +210,11 @@ enum MacroCodec {
     }
 
     /// Encodes all macros into one zero-padded buffer of exactly `size` bytes.
-    static func buildBuffer(_ macros: [String], size: Int) throws -> [UInt8] {
+    static func buildBuffer(_ macros: [String], size: Int, format: Format = .via) throws -> [UInt8] {
         var bytes: [UInt8] = []
         for (index, macro) in macros.enumerated() {
             do {
-                bytes += try encode(macro)
+                bytes += try encode(macro, format: format)
             } catch {
                 throw MacroError.inMacro(index, error.localizedDescription)
             }

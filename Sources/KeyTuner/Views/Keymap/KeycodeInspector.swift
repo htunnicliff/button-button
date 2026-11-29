@@ -11,11 +11,7 @@ struct KeycodeInspector: View {
     @Environment(KeyboardStore.self) private var store
     @Environment(\.undoManager) private var undoManager
     @State private var mode = Mode.keys
-    @State private var categoryName = "Basic"
-    @State private var search = ""
     @State private var customCode = ""
-
-    private let columns = [GridItem(.adaptive(minimum: 58, maximum: 80), spacing: 6)]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -60,63 +56,8 @@ struct KeycodeInspector: View {
     }
 
     private var palette: some View {
-        let categories = store.paletteCategories
-        let query = search.trimmingCharacters(in: .whitespaces)
-        let shown: [KeycodeCategory] = query.isEmpty
-            ? categories.filter { $0.name == categoryName }.ifEmpty(categories.prefix(1).map { $0 })
-            : categories.compactMap { category in
-                let matches = category.entries.filter {
-                    $0.label.localizedCaseInsensitiveContains(query) || $0.help.localizedCaseInsensitiveContains(query)
-                }
-                return matches.isEmpty ? nil : KeycodeCategory(name: category.name, entries: matches)
-            }
-
-        return VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                TextField("Search keycodes", text: $search)
-                    .textFieldStyle(.roundedBorder)
-                if query.isEmpty {
-                    Picker("Category", selection: $categoryName) {
-                        ForEach(categories) { Text($0.name).tag($0.name) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-            }
-            .padding([.horizontal, .top], 12)
-
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: 6, pinnedViews: .sectionHeaders) {
-                    ForEach(shown) { category in
-                        Section {
-                            ForEach(category.entries) { entry in
-                                PaletteKey(entry: entry, isCurrent: entry.code == store.selectedCode) {
-                                    assign(entry.code)
-                                }
-                            }
-                        } header: {
-                            if !query.isEmpty {
-                                Text(category.name)
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.secondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, 4)
-                                    .background(.background)
-                            }
-                        }
-                    }
-                }
-                .padding(12)
-
-                if shown.isEmpty {
-                    Text("No keycodes match “\(query)”.")
-                        .foregroundStyle(.secondary)
-                        .padding()
-                }
-            }
-            .frame(minHeight: 0, maxHeight: .infinity)
-        }
-        .disabled(store.busy)
+        KeycodePicker(current: store.selectedCode, onPick: assign)
+            .disabled(store.busy)
     }
 
     private var customEntry: some View {
@@ -166,32 +107,5 @@ private struct SelectionHeader: View {
             }
             Spacer(minLength: 0)
         }
-    }
-}
-
-private struct PaletteKey: View {
-    let entry: KeycodeEntry
-    let isCurrent: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            KeyCapView(label: entry.label, kind: KeycodeKind(entry.code), isSelected: isCurrent, fontSize: 11)
-                .frame(height: 46)
-        }
-        .buttonStyle(.plain)
-        .draggable(KeycodeDrag(code: entry.code)) {
-            KeyCapView(label: entry.label, kind: KeycodeKind(entry.code), fontSize: 12)
-                .frame(width: 58, height: 50)
-        }
-        .help(entry.help)
-        .accessibilityLabel(entry.label.replacingOccurrences(of: "\n", with: " "))
-        .accessibilityHint(entry.help)
-    }
-}
-
-private extension Array {
-    func ifEmpty(_ fallback: @autoclosure () -> [Element]) -> [Element] {
-        isEmpty ? fallback() : self
     }
 }
