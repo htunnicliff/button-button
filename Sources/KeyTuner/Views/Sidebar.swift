@@ -133,10 +133,25 @@ private struct LayoutCard: View {
                 }
                 .controlSize(.small)
             } else {
-                Label("No VIA JSON loaded", systemImage: "doc.badge.plus")
+                Label("No layout for this keyboard", systemImage: "doc.badge.plus")
                     .foregroundStyle(.secondary)
-                Button("Load VIA JSON…") { store.fileDialog = .loadDefinition }
-                    .controlSize(.small)
+                HStack {
+                    Button("Load VIA JSON…") { store.fileDialog = .loadDefinition }
+                    if store.isConnected {
+                        Button {
+                            Task { await store.lookUpDefinitionInVIALibrary(userInitiated: true) }
+                        } label: {
+                            if store.isLookingUpLayout {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Text("Search VIA")
+                            }
+                        }
+                        .help("Look for this keyboard in VIA's online library")
+                        .disabled(store.isLookingUpLayout)
+                    }
+                }
+                .controlSize(.small)
             }
         }
     }

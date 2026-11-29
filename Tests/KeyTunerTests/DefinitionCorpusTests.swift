@@ -70,6 +70,20 @@ final class DefinitionCorpusTests: XCTestCase {
         XCTAssertLessThan(Double(failures.count) / Double(max(targets.count, 1)), 0.01)
     }
 
+    func testLibraryLookup() async throws {
+        try XCTSkipUnless(environment["KEYTUNER_CORPUS"] == "1", "Set KEYTUNER_CORPUS=1 to run the corpus test")
+        let index = try await VIALibrary.supportedKeyboards()
+        let known = try XCTUnwrap(index.v3.first)
+        let data = try await VIALibrary.definition(vendorID: known >> 16, productID: known & 0xFFFF)
+        XCTAssertNoThrow(try KeyboardDefinition.parse(data))
+
+        // Keychron hosts the V10 Max's JSON itself, so VIA's library doesn't have it.
+        do {
+            _ = try await VIALibrary.definition(vendorID: 0x3434, productID: 0x09A0)
+            XCTFail("expected notInLibrary")
+        } catch VIALibrary.LibraryError.notInLibrary {}
+    }
+
     func testSourceDefinitionsParse() throws {
         guard let root = environment["KEYTUNER_VIA_KEYBOARDS"] else {
             throw XCTSkip("Set KEYTUNER_VIA_KEYBOARDS to a checkout of the-via/keyboards")

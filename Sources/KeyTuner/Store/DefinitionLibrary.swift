@@ -30,6 +30,21 @@ struct DefinitionLibrary {
 
     func remove(vendorID: Int, productID: Int) {
         try? FileManager.default.removeItem(at: url(vendorID: vendorID, productID: productID))
+        try? FileManager.default.removeItem(at: sourceURL(vendorID: vendorID, productID: productID))
+    }
+
+    private func sourceURL(vendorID: Int, productID: Int) -> URL {
+        directory.appendingPathComponent(Self.key(vendorID: vendorID, productID: productID) + ".source")
+    }
+
+    /// Where a saved definition came from ("file", "via" or "firmware"), kept beside it.
+    func source(vendorID: Int, productID: Int) -> String? {
+        (try? String(contentsOf: sourceURL(vendorID: vendorID, productID: productID), encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func setSource(_ source: String, vendorID: Int, productID: Int) {
+        try? source.write(to: sourceURL(vendorID: vendorID, productID: productID), atomically: true, encoding: .utf8)
     }
 
     func contains(vendorID: Int, productID: Int) -> Bool {

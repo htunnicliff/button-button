@@ -33,6 +33,22 @@ enum DefinitionSource: Equatable {
     case viaLibrary
     /// Read from the keyboard's own firmware (Vial).
     case firmware
+
+    var tag: String {
+        switch self {
+        case .file: "file"
+        case .viaLibrary: "via"
+        case .firmware: "firmware"
+        }
+    }
+
+    init(tag: String?) {
+        switch tag {
+        case "via": self = .viaLibrary
+        case "firmware": self = .firmware
+        default: self = .file
+        }
+    }
 }
 
 enum FileDialog: Identifiable {
@@ -324,6 +340,9 @@ final class KeyboardStore {
         userDisconnected = false
 
         loadStoredDefinition(for: handle.info)
+        if definition == nil, downloadsLayouts {
+            await lookUpDefinitionInVIALibrary()
+        }
 
         let succeeded = await perform("Reading \(handle.info.name)…") {
             self.protocolVersion = try await client.protocolVersion()
@@ -606,7 +625,41 @@ final class KeyboardStore {
             layoutChoices = []
             return
         }
-        apply(parsed, source: .file)
+        let source = DefinitionSource(tag: library.source(vendorID: device.vendorID, productID: device.productID))
+        apply(parsed, source: source)
+    }
+
+    /// Whether to look up unknown keyboards in VIA's library (Settings ▸ Download layouts from VIA).
+    static let downloadLayoutsKey = "downloadLayoutsFromVIA"
+    private var downloadsLayouts: Bool {
+        UserDefaults.standard.object(forKey: Self.downloadLayoutsKey) as? Bool ?? true
+    }
+
+    private(set) var isLookingUpLayout = false
+
+    /// Downloads the keyboard's layout from VIA's library and remembers it. Returns whether one was found.
+    @discardableResult
+    func lookUpDefinitionInVIALibrary(userInitiated: Bool = false) async -> Bool {
+        guard let device = connected, !isLookingUpLayout else { return false }
+        isLookingUpLayout = true
+        defer { isLookingUpLayout = false }
+        let previousStatus = status
+        status = "Looking up \(device.name) in VIA's library…"
+        do {
+            let data = try await VIALibrary.definition(vendorID: device.vendorID, productID: device.productID)
+            let parsed = try KeyboardDefinition.parse(data)
+            try library.save(data, vendorID: device.vendorID, productID: device.productID)
+            library.setSource(DefinitionSource.viaLibrary.tag, vendorID: device.vendorID, productID: device.productID)
+            guard connected?.id == device.id else { return false }
+            apply(parsed, source: .viaLibrary)
+            status = previousStatus
+            showToast("Found \(parsed.name) in VIA's library", systemImage: "arrow.down.circle.fill")
+            return true
+        } catch {
+            status = previousStatus
+            if userInitiated { errorMessage = error.localizedDescription }
+            return false
+        }
     }
 
     /// Uses a VIA JSON the person picked. It is remembered for the keyboard it describes
@@ -617,6 +670,7 @@ final class KeyboardStore {
             let parsed = try KeyboardDefinition.parse(data)
             if let vendor = parsed.vendorID ?? connected?.vendorID, let product = parsed.productID ?? connected?.productID {
                 try library.save(data, vendorID: vendor, productID: product)
+                library.setSource(DefinitionSource.file.tag, vendorID: vendor, productID: product)
             }
             apply(parsed, source: .file)
             if client != nil {

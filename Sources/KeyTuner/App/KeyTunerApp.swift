@@ -28,6 +28,27 @@ struct KeyTunerApp: App {
         .commands {
             KeyboardCommands(store: store)
         }
+
+        Settings {
+            SettingsView()
+        }
+    }
+}
+
+private struct SettingsView: View {
+    @AppStorage(KeyboardStore.downloadLayoutsKey) private var downloadLayouts = true
+
+    var body: some View {
+        Form {
+            Toggle("Download layouts from VIA's library", isOn: $downloadLayouts)
+            Text("When a keyboard connects and KeyTuner has no layout for it, look it up in VIA's public library at usevia.app. Only the keyboard's vendor and product IDs are sent.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .formStyle(.grouped)
+        .frame(width: 440)
+        .fixedSize()
     }
 }
 
