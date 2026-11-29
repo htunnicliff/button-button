@@ -22,14 +22,18 @@ enum KLEParser {
         var keys: [LayoutKey]
         var encoderCount: Int
         var maxGroup: Int
+        /// Knob placeholders inside layout options: never drawn, but they anchor their option like VIA does.
+        var anchors: [LayoutKey] = []
     }
 
     static func parse(_ rows: [Any]) -> Result {
         var keys: [LayoutKey] = []
+        var anchors: [LayoutKey] = []
         var maxEncoder = -1
         var maxGroup = -1
 
         var x = 0.0, y = 0.0, w = 1.0, h = 1.0
+        var x2 = 0.0, y2 = 0.0
         var r = 0.0, rx = 0.0, ry = 0.0
         var clusterX = 0.0, clusterY = 0.0
         var align = 4
@@ -57,32 +61,44 @@ enum KLEParser {
                     if let value = jsonDouble(props["y"]) { y += value }
                     if let value = jsonDouble(props["w"]) { w = value }
                     if let value = jsonDouble(props["h"]) { h = value }
+                    if let value = jsonDouble(props["x2"]) { x2 = value }
+                    if let value = jsonDouble(props["y2"]) { y2 = value }
                     if (props["d"] as? Bool) == true { decal = true }
                     continue
                 }
                 guard let text = item as? String else { continue }
 
                 let keyX = x, keyY = y, keyW = w, keyH = h, isDecal = decal
+                let keyX2 = x2, keyY2 = y2
                 x += w
                 w = 1
                 h = 1
+                x2 = 0
+                y2 = 0
                 decal = false
                 if isDecal { continue }
 
                 let serialized = text.components(separatedBy: "\n")
                 let labels = positionalLabels(serialized, align: align)
 
-                // Encoder rotation markers ("e" in the centre legend) aren't matrix keys.
-                if labels[4] == "e" {
-                    if let pair = numberPair(labels[0]) ?? numberPair(serialized.first ?? "") {
-                        maxEncoder = max(maxEncoder, pair.0)
+                // Like VIA: "e0", "E1"… in the centre legend marks a knob. With a row,col it is also a key
+                // (pressing the knob); without one it is only a placeholder, which still anchors layout options.
+                let centre = labels[4].trimmingCharacters(in: .whitespaces)
+                var encoder: Int?
+                if centre.count > 1, centre.first == "e" || centre.first == "E", let index = Int(centre.dropFirst()) {
+                    encoder = index
+                    maxEncoder = max(maxEncoder, index)
+                }
+                let option = numberPair(labels[8])
+                if let option { maxGroup = max(maxGroup, option.0) }
+
+                guard let matrix = numberPair(labels[0]) ?? (encoder == nil ? numberPair(serialized.first ?? "") : nil) else {
+                    if encoder != nil, let option {
+                        anchors.append(LayoutKey(id: -1, row: -1, col: -1, x: keyX, y: keyY, w: keyW, h: keyH,
+                                                 r: r, rx: rx, ry: ry, optionGroup: option.0, optionChoice: option.1))
                     }
                     continue
                 }
-
-                guard let matrix = numberPair(labels[0]) ?? numberPair(serialized.first ?? "") else { continue }
-                let option = numberPair(labels[8])
-                if let option { maxGroup = max(maxGroup, option.0) }
 
                 keys.append(LayoutKey(
                     id: keys.count,
@@ -91,13 +107,15 @@ enum KLEParser {
                     x: keyX, y: keyY, w: keyW, h: keyH,
                     r: r, rx: rx, ry: ry,
                     optionGroup: option?.0,
-                    optionChoice: option?.1 ?? 0
+                    optionChoice: option?.1 ?? 0,
+                    x2: keyX2, y2: keyY2,
+                    encoderIndex: encoder
                 ))
             }
             y += 1
             x = rx
         }
-        return Result(keys: keys, encoderCount: maxEncoder + 1, maxGroup: maxGroup)
+        return Result(keys: keys, encoderCount: maxEncoder + 1, maxGroup: maxGroup, anchors: anchors)
     }
 
     private static func positionalLabels(_ serialized: [String], align: Int) -> [String] {
@@ -112,7 +130,7 @@ enum KLEParser {
 
     /// Parses "3,12" into (3, 12).
     private static func numberPair(_ text: String) -> (Int, Int)? {
-        let parts = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        let parts = text.split(whereSeparator: { $0 == "," || $0 == "，" }).map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count == 2, let a = Int(parts[0]), let b = Int(parts[1]) else { return nil }
         return (a, b)
     }

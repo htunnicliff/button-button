@@ -42,13 +42,15 @@ final class DefinitionTests: XCTestCase {
     }
 
     func testEncoderMarkersAreNotKeys() throws {
-        // VIA marks encoder positions with "e" in the centre legend (index 4 with the default alignment).
+        // VIA marks knobs with "e<index>" in the centre legend (index 4 with the default alignment).
         let def = try definition("""
         {"matrix": {"rows": 1, "cols": 2},
-         "layouts": {"keymap": [["0,0", "0,0\\n\\n\\n\\n\\n\\n\\n\\n\\ne", "0,1"]]}}
+         "layouts": {"keymap": [["0,0", "0,0\\n\\n\\n\\n\\n\\n\\n\\n\\ne0", "\\n\\n\\n\\n\\n\\n\\n\\n\\ne1", "0,1"]]}}
         """)
-        XCTAssertEqual(def.keys.count, 2)
-        XCTAssertEqual(def.encoderCount, 1)
+        // "e0" with a row,col is the knob's press key; "e1" without one is only a marker.
+        XCTAssertEqual(def.keys.count, 3)
+        XCTAssertEqual(def.keys.filter { $0.encoderIndex == 0 }.count, 1)
+        XCTAssertEqual(def.encoderCount, 2)
     }
 
     func testRotationMovesKeyCentre() throws {

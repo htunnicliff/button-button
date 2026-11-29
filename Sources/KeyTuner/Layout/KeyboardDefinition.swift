@@ -20,6 +20,17 @@ struct LayoutKey: Identifiable {
     let ry: Double
     let optionGroup: Int?
     let optionChoice: Int
+    /// Offset of the second rectangle of L-shaped keys (ISO Enter, big-ass Enter); 0 for ordinary keys.
+    var x2: Double = 0
+    var y2: Double = 0
+    /// Set when the key is also a knob (pressing the knob).
+    var encoderIndex: Int?
+
+    /// The point VIA lines alternative layout options up by: the top-left of the key's upper rectangle.
+    var pivot: (x: Double, y: Double) {
+        let secondRectFirst = y2 == 0 ? x > x + x2 : y2 < 0
+        return secondRectFirst ? (x + x2, y + y2) : (x, y)
+    }
 }
 
 /// A key ready to draw: centre point after rotation, in KLE units.
@@ -96,6 +107,8 @@ struct KeyboardDefinition {
     var rows: Int
     var cols: Int
     var keys: [LayoutKey]
+    /// Knob placeholders that only anchor layout options.
+    var anchorKeys: [LayoutKey] = []
     var layoutOptions: [LayoutOption]
     var encoderCount: Int
     var menuControls: [MenuControl]
@@ -182,6 +195,7 @@ struct KeyboardDefinition {
             rows: rows,
             cols: cols,
             keys: parsed.keys,
+            anchorKeys: parsed.anchors,
             layoutOptions: options,
             encoderCount: parsed.encoderCount,
             menuControls: menus,
@@ -194,15 +208,19 @@ struct KeyboardDefinition {
     func placedKeys(choices: [Int]) -> [PlacedKey] {
         func choice(for group: Int) -> Int { group < choices.count ? choices[group] : 0 }
 
+        // Like VIA: move each chosen option so its top-most (then left-most) key lands where the default
+        // option's does. Only x and y move; rotated keys keep their rotation origin.
+        func anchor(_ keys: [LayoutKey]) -> (x: Double, y: Double)? {
+            keys.min { $0.y != $1.y ? $0.y < $1.y : $0.x < $1.x }?.pivot
+        }
         var offsets: [Int: (Double, Double)] = [:]
         for group in layoutOptions.indices {
             let selected = choice(for: group)
-            guard selected != 0 else { continue }
-            let base = keys.filter { $0.optionGroup == group && $0.optionChoice == 0 }
-            let chosen = keys.filter { $0.optionGroup == group && $0.optionChoice == selected }
-            guard let baseX = base.map(\.x).min(), let baseY = base.map(\.y).min(),
-                  let chosenX = chosen.map(\.x).min(), let chosenY = chosen.map(\.y).min() else { continue }
-            offsets[group] = (baseX - chosenX, baseY - chosenY)
+            let all = keys + anchorKeys
+            guard selected != 0,
+                  let base = anchor(all.filter { $0.optionGroup == group && $0.optionChoice == 0 }),
+                  let chosen = anchor(all.filter { $0.optionGroup == group && $0.optionChoice == selected }) else { continue }
+            offsets[group] = (base.x - chosen.x, base.y - chosen.y)
         }
 
         return keys.compactMap { key -> PlacedKey? in
@@ -216,7 +234,7 @@ struct KeyboardDefinition {
                 }
             }
             let centre = rotatePoint(key.x + dx + key.w / 2, key.y + dy + key.h / 2,
-                                     originX: key.rx + dx, originY: key.ry + dy, degrees: key.r)
+                                     originX: key.rx, originY: key.ry, degrees: key.r)
             return PlacedKey(id: key.id, row: key.row, col: key.col, w: key.w, h: key.h, r: key.r, cx: centre.0, cy: centre.1)
         }
     }
@@ -233,17 +251,20 @@ enum CompiledLayoutParser {
         func add(_ value: Any, group: Int?, choice: Int) {
             guard let key = value as? [String: Any] else { return }
             if (key["d"] as? Bool) == true { return }
-            if let encoder = jsonInt(key["ei"]) {
-                maxEncoder = max(maxEncoder, encoder)
-                return
-            }
-            guard let row = jsonInt(key["row"]), let col = jsonInt(key["col"]) else { return }
-            result.keys.append(LayoutKey(
+            let encoder = jsonInt(key["ei"])
+            if let encoder { maxEncoder = max(maxEncoder, encoder) }
+            let row = jsonInt(key["row"]) ?? -1
+            let col = jsonInt(key["col"]) ?? -1
+            let isKey = row >= 0 && col >= 0
+            guard isKey || (encoder != nil && group != nil) else { return }
+            let layoutKey = LayoutKey(
                 id: result.keys.count, row: row, col: col,
                 x: jsonDouble(key["x"]) ?? 0, y: jsonDouble(key["y"]) ?? 0,
                 w: jsonDouble(key["w"]) ?? 1, h: jsonDouble(key["h"]) ?? 1,
                 r: jsonDouble(key["r"]) ?? 0, rx: jsonDouble(key["rx"]) ?? 0, ry: jsonDouble(key["ry"]) ?? 0,
-                optionGroup: group, optionChoice: choice))
+                optionGroup: group, optionChoice: choice,
+                x2: jsonDouble(key["x2"]) ?? 0, y2: jsonDouble(key["y2"]) ?? 0, encoderIndex: encoder)
+            if isKey { result.keys.append(layoutKey) } else { result.anchors.append(layoutKey) }
         }
 
         for key in keys { add(key, group: nil, choice: 0) }
