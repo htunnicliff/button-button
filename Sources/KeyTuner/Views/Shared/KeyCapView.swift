@@ -1,0 +1,106 @@
+import SwiftUI
+
+/// Broad groups of keycodes, used to tint keycaps so layer keys, macros and so on stand out.
+enum KeycodeKind {
+    case empty, basic, modifier, layer, media, lighting, macro, custom, system
+
+    init(_ code: UInt16) {
+        switch Int(code) {
+        case 0x0000, 0x0001: self = .empty
+        case 0x00E0...0x00E7, 0x0100...0x3FFF, 0x52A0...0x52BF: self = .modifier
+        case 0x4000...0x4FFF, 0x5000...0x529F, 0x52C0...0x52DF: self = .layer
+        case 0x00A5...0x00C2, 0x007F...0x0081: self = .media
+        case 0x7800...0x78FF: self = .lighting
+        case 0x7700...0x777F: self = .macro
+        case 0x7E00...0x7E7F: self = .custom
+        case 0x7C00...0x7CFF: self = .system
+        default: self = .basic
+        }
+    }
+
+    var tint: Color? {
+        switch self {
+        case .empty, .basic: nil
+        case .modifier: .indigo
+        case .layer: .orange
+        case .media: .pink
+        case .lighting: .yellow
+        case .macro: .green
+        case .custom: .teal
+        case .system: .red
+        }
+    }
+}
+
+/// A keycap: a raised top face over a darker skirt, tinted by what the key does.
+struct KeyCapView: View {
+    let label: String
+    var kind: KeycodeKind = .basic
+    var isSelected = false
+    var fontSize: CGFloat = 11
+
+    @State private var isHovered = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        let topShape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+        let tint = kind.tint
+
+        ZStack {
+            shape.fill(Color(nsColor: .separatorColor).opacity(0.9))
+            topShape
+                .fill(
+                    LinearGradient(
+                        colors: [Color(nsColor: .controlBackgroundColor), Color(nsColor: .controlBackgroundColor).opacity(0.85)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                )
+                .overlay {
+                    if let tint { topShape.fill(tint.opacity(0.16)) }
+                }
+                .padding(.horizontal, 3)
+                .padding(.top, 2)
+                .padding(.bottom, 5)
+
+            Text(label)
+                .font(.system(size: fontSize, weight: .medium, design: .rounded))
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+                .minimumScaleFactor(0.5)
+                .foregroundStyle(kind == .empty ? Color.secondary : Color.primary)
+                .padding(.horizontal, 5)
+                .padding(.bottom, 3)
+        }
+        .overlay {
+            shape.strokeBorder(isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.3 : 0.1),
+                               lineWidth: isSelected ? 2.5 : 1)
+        }
+        .shadow(color: isSelected ? Color.accentColor.opacity(0.45) : .black.opacity(0.12),
+                radius: isSelected ? 6 : 1.5, y: isSelected ? 0 : 1)
+        .scaleEffect(isHovered && !isSelected ? 1.03 : 1)
+        .animation(.snappy(duration: 0.15), value: isHovered)
+        .animation(.snappy(duration: 0.2), value: isSelected)
+        .onHover { isHovered = $0 }
+    }
+}
+
+/// An inline callout for warnings that don't block the user.
+struct NoticeBanner: View {
+    let text: String
+    var systemImage = "exclamationmark.triangle.fill"
+    var tint: Color = .orange
+
+    var body: some View {
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(tint)
+        }
+        .font(.callout)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(tint.opacity(0.1), in: .rect(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(tint.opacity(0.25)))
+    }
+}

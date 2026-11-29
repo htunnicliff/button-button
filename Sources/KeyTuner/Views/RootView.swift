@@ -1,0 +1,93 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+enum AppSection: String, CaseIterable, Identifiable {
+    case keymap
+    case lighting
+    case macros
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .keymap: "Keymap"
+        case .lighting: "Lighting"
+        case .macros: "Macros"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .keymap: "keyboard"
+        case .lighting: "lightbulb.max"
+        case .macros: "text.badge.plus"
+        }
+    }
+}
+
+struct RootView: View {
+    @Environment(KeyboardStore.self) private var store
+    @State private var section: AppSection = .keymap
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
+
+    var body: some View {
+        @Bindable var store = store
+
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            Sidebar(section: $section)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 320)
+        } detail: {
+            Group {
+                if store.isConnected {
+                    switch section {
+                    case .keymap: KeymapScreen()
+                    case .lighting: LightingScreen()
+                    case .macros: MacrosScreen()
+                    }
+                } else {
+                    ConnectView()
+                }
+            }
+            .navigationTitle(store.isConnected ? section.title : "KeyTuner")
+            .navigationSubtitle(store.connected?.displayName ?? "")
+        }
+        .frame(minWidth: 960, minHeight: 640)
+        .fileImporter(
+            isPresented: Binding(get: { store.fileDialog != nil }, set: { if !$0 { store.fileDialog = nil } }),
+            allowedContentTypes: [.json]
+        ) { result in
+            let dialog = store.fileDialog
+            store.fileDialog = nil
+            guard case .success(let url) = result else { return }
+            switch dialog {
+            case .loadDefinition: store.loadDefinition(from: url)
+            case .importBackup: store.restoreBackup(from: url)
+            case nil: break
+            }
+        }
+        .fileDialogMessage(store.fileDialog == .importBackup
+                           ? "Choose a keymap backup exported by KeyTuner."
+                           : "Choose the VIA JSON for your keyboard (Keychron publishes one for the V10 Max).")
+        .fileExporter(
+            isPresented: $store.isExportingBackup,
+            document: store.makeBackup(),
+            contentType: .json,
+            defaultFilename: store.backupFileName
+        ) { result in
+            store.backupExported(result)
+        }
+        .confirmationDialog("Reset the keymap to the firmware default?", isPresented: $store.isConfirmingReset) {
+            Button("Reset Keymap", role: .destructive) { store.resetKeymap() }
+        } message: {
+            Text("Every layer goes back to the factory keymap. Export a backup first if you want to keep your changes.")
+        }
+        .alert(
+            "Something went wrong",
+            isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(store.errorMessage ?? "")
+        }
+    }
+}

@@ -12,7 +12,7 @@ A native macOS (SwiftUI) configurator for VIA-enabled QMK keyboards, built for t
 
 ## Build
 
-You need macOS 13 or later and Xcode 15+ (or the Command Line Tools with Swift 5.9+).
+You need macOS 15 or later and Xcode 16+ (or the Command Line Tools with Swift 6). The code builds in the Swift 6 language mode.
 
 ```bash
 ./make-app.sh          # builds KeyTuner.app; drag it to /Applications
@@ -28,8 +28,8 @@ To work on it in Xcode, run `open Package.swift`.
 
 1. Plug the V10 Max in with USB-C and set the switch on the back to **Cable**. VIA doesn't work over Bluetooth or 2.4 GHz.
 2. Close Keychron Launcher or VIA if either is open in a browser. Only one app should talk to the keyboard at a time.
-3. Download the **V10 Max** JSON from Keychron's page "Firmware and JSON files of the Keychron QMK V and V Max series keyboards", unzip it, and click **Load VIA JSON…**. KeyTuner remembers it. Without the JSON you get a plain row×column grid that still works.
-4. **Export a backup** (Keymap menu) before you change anything.
+3. Download the **V10 Max** JSON from Keychron's page "Firmware and JSON files of the Keychron QMK V and V Max series keyboards", unzip it, and click **Load VIA JSON…** in the sidebar. KeyTuner remembers it and connects to the keyboard it describes, even when a Keychron Link dongle is also plugged in. Without the JSON you get a plain row×column grid that still works.
+4. **Export a backup** (Keyboard menu, or the backup button in the Keymap toolbar) before you change anything.
 
 If macOS says access is denied, allow KeyTuner (or Terminal, when using `swift run`) under System Settings → Privacy & Security → Input Monitoring, then relaunch.
 
@@ -48,7 +48,7 @@ All paths are under `Sources/KeyTuner/`.
 - `VIA/`: VIA commands (`VIAClient`), keycode names and the palette (`Keycodes`), macro buffer ⇄ text (`MacroCodec`)
 - `Layout/`: VIA JSON parsing (`KeyboardDefinition`), the KLE layout parser and the lighting menus
 - `Store/`: app state (`KeyboardStore`) and the backup file format
-- `Views/`: SwiftUI UI
+- `Views/`: SwiftUI UI: a sidebar for the keyboard and sections, the keymap canvas with a keycode inspector, lighting, and macros
 
 Unit tests for the parsers and codecs live in `Tests/KeyTunerTests/`.
 

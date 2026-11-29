@@ -5,9 +5,9 @@ import IOKit.hid
 /// Watches for VIA raw-HID interfaces on a dedicated run-loop thread.
 final class HIDManager: @unchecked Sendable {
     /// Called on the main queue with the current list of devices.
-    var onDevicesChanged: (([HIDDeviceHandle]) -> Void)?
+    var onDevicesChanged: (@MainActor ([HIDDeviceHandle]) -> Void)?
     /// Called on the main queue if macOS refuses access.
-    var onError: ((String) -> Void)?
+    var onError: (@MainActor (String) -> Void)?
 
     private var manager: IOHIDManager?
     private var thread: Thread?
@@ -46,7 +46,9 @@ final class HIDManager: @unchecked Sendable {
         let status = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
         if status != kIOReturnSuccess {
             let message = String(format: "macOS didn't allow access to HID devices (0x%08X). Open System Settings → Privacy & Security → Input Monitoring, allow KeyTuner (or Terminal, if you started it with swift run), then relaunch.", status)
-            DispatchQueue.main.async { [weak self] in self?.onError?(message) }
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated { self?.onError?(message) }
+            }
         }
         CFRunLoopRun()
     }
@@ -87,7 +89,9 @@ final class HIDManager: @unchecked Sendable {
 
     private func publish(_ list: [HIDDeviceHandle]) {
         let sorted = list.sorted { $0.info.displayName < $1.info.displayName }
-        DispatchQueue.main.async { [weak self] in self?.onDevicesChanged?(sorted) }
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.onDevicesChanged?(sorted) }
+        }
     }
 
     static func info(for device: IOHIDDevice) -> HIDDeviceInfo {
