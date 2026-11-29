@@ -69,7 +69,8 @@ enum MacroCodec {
         return macros
     }
 
-    private static func keyToken(_ code: UInt8) -> String {
+    /// The name used for a key inside {tap …} tokens, or its hex value if the name would not parse back.
+    static func keyToken(_ code: UInt8) -> String {
         if let label = Keycodes.basicLabels[UInt16(code)],
            !label.contains(" "), !label.contains("}"), !label.contains("{"),
            Keycodes.reverseBasic[label.lowercased()] == UInt16(code) {

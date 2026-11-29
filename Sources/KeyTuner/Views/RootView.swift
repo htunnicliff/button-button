@@ -48,6 +48,7 @@ struct RootView: View {
                     ConnectView()
                 }
             }
+            .toastHost()
             .navigationTitle(store.isConnected ? section.title : "KeyTuner")
             .navigationSubtitle(store.connected?.displayName ?? "")
         }

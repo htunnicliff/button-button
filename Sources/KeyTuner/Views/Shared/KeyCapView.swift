@@ -38,16 +38,23 @@ struct KeyCapView: View {
     var kind: KeycodeKind = .basic
     var isSelected = false
     var fontSize: CGFloat = 11
+    /// The key is transparent and `label` comes from a lower layer.
+    var isInherited = false
+    /// Something is being dragged over the key.
+    var isDropTarget = false
+    /// Changes when the key has just been written, to play a short pulse.
+    var flashID: UUID?
 
     @State private var isHovered = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
         let topShape = RoundedRectangle(cornerRadius: 5, style: .continuous)
-        let tint = kind.tint
+        let tint = isInherited ? nil : kind.tint
+        let lifted = isDropTarget || (isHovered && !isSelected)
 
         ZStack {
-            shape.fill(Color(nsColor: .separatorColor).opacity(0.9))
+            shape.fill(Color(nsColor: .separatorColor).opacity(isInherited ? 0.45 : 0.9))
             topShape
                 .fill(
                     LinearGradient(
@@ -58,6 +65,7 @@ struct KeyCapView: View {
                 .overlay {
                     if let tint { topShape.fill(tint.opacity(0.16)) }
                 }
+                .opacity(isInherited ? 0.55 : 1)
                 .padding(.horizontal, 3)
                 .padding(.top, 2)
                 .padding(.bottom, 5)
@@ -67,21 +75,55 @@ struct KeyCapView: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
                 .minimumScaleFactor(0.5)
-                .foregroundStyle(kind == .empty ? Color.secondary : Color.primary)
+                .foregroundStyle(kind == .empty || isInherited ? Color.secondary : Color.primary)
+                .opacity(isInherited ? 0.7 : 1)
                 .padding(.horizontal, 5)
                 .padding(.bottom, 3)
+
+            if isInherited {
+                Text("▽")
+                    .font(.system(size: max(7, fontSize * 0.7)))
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(.top, 3)
+                    .padding(.trailing, 5)
+                    .accessibilityHidden(true)
+            }
         }
         .overlay {
-            shape.strokeBorder(isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.3 : 0.1),
-                               lineWidth: isSelected ? 2.5 : 1)
+            if isDropTarget {
+                shape.strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, dash: [5, 3]))
+            } else {
+                shape.strokeBorder(isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.3 : 0.1),
+                                   lineWidth: isSelected ? 2.5 : 1)
+            }
         }
-        .shadow(color: isSelected ? Color.accentColor.opacity(0.45) : .black.opacity(0.12),
-                radius: isSelected ? 6 : 1.5, y: isSelected ? 0 : 1)
-        .scaleEffect(isHovered && !isSelected ? 1.03 : 1)
-        .animation(.snappy(duration: 0.15), value: isHovered)
+        .shadow(color: isSelected || isDropTarget ? Color.accentColor.opacity(0.45) : .black.opacity(0.12),
+                radius: isSelected || isDropTarget ? 6 : 1.5, y: isSelected ? 0 : 1)
+        .keyframeAnimator(initialValue: FlashFrame(), trigger: flashID) { content, frame in
+            content
+                .scaleEffect(frame.scale)
+                .overlay(shape.fill(Color.accentColor.opacity(frame.glow)).allowsHitTesting(false))
+        } keyframes: { _ in
+            KeyframeTrack(\.scale) {
+                SpringKeyframe(1.14, duration: 0.14)
+                SpringKeyframe(1.0, duration: 0.35, spring: .bouncy)
+            }
+            KeyframeTrack(\.glow) {
+                LinearKeyframe(0.35, duration: 0.1)
+                LinearKeyframe(0, duration: 0.5)
+            }
+        }
+        .scaleEffect(lifted ? 1.05 : 1)
+        .animation(.snappy(duration: 0.15), value: lifted)
         .animation(.snappy(duration: 0.2), value: isSelected)
         .onHover { isHovered = $0 }
     }
+}
+
+private struct FlashFrame {
+    var scale = 1.0
+    var glow = 0.0
 }
 
 /// An inline callout for warnings that don't block the user.

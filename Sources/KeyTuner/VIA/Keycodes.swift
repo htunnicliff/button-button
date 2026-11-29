@@ -245,3 +245,89 @@ enum Keycodes {
         return result.filter { !$0.entries.isEmpty }
     }
 }
+
+// MARK: - Composite keycodes
+
+/// Modifier bits as QMK packs them into composite keycodes (5 bits: Ctrl, Shift, Alt/Option, GUI/Command, right-hand flag).
+struct ModifierSet: OptionSet, Hashable {
+    let rawValue: Int
+
+    static let control = ModifierSet(rawValue: 0x01)
+    static let shift = ModifierSet(rawValue: 0x02)
+    static let option = ModifierSet(rawValue: 0x04)
+    static let command = ModifierSet(rawValue: 0x08)
+    /// When set, the modifiers above mean the right-hand keys.
+    static let right = ModifierSet(rawValue: 0x10)
+
+    static let all: [(ModifierSet, String, String)] = [
+        (.control, "⌃", "Control"), (.option, "⌥", "Option"), (.shift, "⇧", "Shift"), (.command, "⌘", "Command"),
+    ]
+
+    var hasAnyKey: Bool { !subtracting(.right).isEmpty }
+}
+
+/// A keycode broken into the parts a person thinks in: a base key plus what holding or combining does.
+struct KeycodeComposition: Hashable {
+    enum Behavior: String, CaseIterable, Identifiable, Hashable {
+        /// Sends the base key with modifiers held, like ⌘C.
+        case combo
+        /// Tap for the base key, hold for the modifiers (QMK mod-tap).
+        case modTap
+        /// Tap for the base key, hold for a layer (QMK layer-tap).
+        case layerTap
+
+        var id: Self { self }
+    }
+
+    var behavior: Behavior = .combo
+    var base: UInt8 = 0x04
+    var modifiers: ModifierSet = []
+    var layer = 1
+
+    /// Layer-tap can only address layers 0–15.
+    static let layerTapRange = 0...15
+
+    var keycode: UInt16? {
+        let mods = modifiers.rawValue & 0x1F
+        switch behavior {
+        case .combo:
+            guard modifiers.hasAnyKey else { return UInt16(base) }
+            return UInt16(mods << 8 | Int(base))
+        case .modTap:
+            guard modifiers.hasAnyKey else { return nil }
+            return UInt16(0x2000 | mods << 8 | Int(base))
+        case .layerTap:
+            guard Self.layerTapRange.contains(layer) else { return nil }
+            return UInt16(0x4000 | layer << 8 | Int(base))
+        }
+    }
+
+    init(behavior: Behavior = .combo, base: UInt8 = 0x04, modifiers: ModifierSet = [], layer: Int = 1) {
+        self.behavior = behavior
+        self.base = base
+        self.modifiers = modifiers
+        self.layer = layer
+    }
+
+    /// Splits an existing keycode, or returns nil if it isn't a basic key or one of the composites above.
+    init?(keycode: UInt16) {
+        let value = Int(keycode)
+        switch value {
+        case 0x0000...0x00FF:
+            self.init(base: UInt8(value))
+        case 0x0100...0x1FFF:
+            self.init(behavior: .combo, base: UInt8(value & 0xFF), modifiers: ModifierSet(rawValue: (value >> 8) & 0x1F))
+        case 0x2000...0x3FFF:
+            self.init(behavior: .modTap, base: UInt8(value & 0xFF), modifiers: ModifierSet(rawValue: (value >> 8) & 0x1F))
+        case 0x4000...0x4FFF:
+            self.init(behavior: .layerTap, base: UInt8(value & 0xFF), layer: (value >> 8) & 0x0F)
+        default:
+            return nil
+        }
+    }
+}
+
+extension Keycodes {
+    /// KC_TRNS: the key does whatever the layer below it does.
+    static let transparent: UInt16 = 0x0001
+}

@@ -4,10 +4,12 @@ A native macOS (SwiftUI) configurator for VIA-enabled QMK keyboards, built for t
 
 ## What it does
 
-- **Keymap:** draws the real Alice layout (rotated halves included) from the VIA JSON, on every layer (Mac, Mac Fn, Windows, Win Fn). Click a key, then pick a keycode. That covers basic keys, mods, media and Mac keys, layer keys (MO/TG/TO/TT/OSL/DF), RGB keys, Keychron's custom keys, macros, or any raw hex keycode such as `0x2104`.
-- **Knob:** set what turning left and right does on each layer.
-- **Lighting:** brightness, effect, speed and colour. If the JSON has its own menus, KeyTuner uses them.
-- **Macros:** edit M0–M15 as text with `{tap Enter}`, `{down LCmd}`, `{up LCmd}` and `{delay 100}` tokens.
+- **Keymap:** draws the real Alice layout (rotated halves included) from the VIA JSON, on every layer (Mac, Mac Fn, Windows, Win Fn). Click a key and pick a keycode, or drag a keycode from the inspector onto any key. Drag one key onto another to copy it. ⌘Z undoes. Transparent keys on Fn layers show what they fall through to, faded.
+- **Find by pressing:** turn it on and press a key on your keyboard to select it on screen.
+- **Combine:** build ⌘-style combos, tap-for-key/hold-for-modifier keys and tap-for-key/hold-for-layer keys from parts, without knowing QMK's hex encoding. You can capture the base key by pressing it.
+- **Knob:** click either side of the dial, or drag to turn it, to choose which direction to edit.
+- **Lighting:** a live preview of the effect, a hue/saturation wheel with swatches, an effect gallery with search, and brightness and speed sliders. If the JSON has its own menus, KeyTuner uses them.
+- **Macros:** press Record and type: text stays text, and shortcuts become `{down LCmd}{tap Space}{up LCmd}`-style tokens. You can also write `{tap Enter}`, `{down LCmd}`, `{up LCmd}` and `{delay 100}` tokens yourself.
 - **Backup:** export or import the whole keymap as JSON, or reset to the factory keymap.
 
 ## Build

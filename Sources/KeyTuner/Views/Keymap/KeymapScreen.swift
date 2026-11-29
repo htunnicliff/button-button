@@ -3,6 +3,7 @@ import SwiftUI
 struct KeymapScreen: View {
     @Environment(KeyboardStore.self) private var store
     @State private var showInspector = true
+    @State private var isFinding = false
 
     var body: some View {
         @Bindable var store = store
@@ -13,11 +14,16 @@ struct KeymapScreen: View {
                     NoticeBanner(text: warning)
                 }
 
+                if isFinding {
+                    FindBanner { isFinding = false }
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+
                 KeyboardDeck()
 
                 HStack(alignment: .top, spacing: 18) {
-                    if store.encoderCount > 0 {
-                        KnobPanel()
+                    ForEach(0..<store.encoderCount, id: \.self) { id in
+                        KnobDial(id: id)
                     }
                     LayoutPanel()
                     Spacer(minLength: 0)
@@ -45,6 +51,13 @@ struct KeymapScreen: View {
                 .help("Layer to edit")
             }
             ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    withAnimation(.snappy) { isFinding.toggle() }
+                } label: {
+                    Label("Find by Pressing", systemImage: isFinding ? "keyboard.badge.eye.fill" : "keyboard.badge.eye")
+                }
+                .help("Press a key on your keyboard to select it here")
+
                 Button {
                     Task { await store.reloadAll() }
                 } label: {
@@ -76,6 +89,18 @@ struct KeymapScreen: View {
         .onChange(of: store.selection) { _, selection in
             if selection != nil { showInspector = true }
         }
+        .captureKeys(isActive: isFinding) { key in
+            // Let menu shortcuts through so ⌘Q, ⌘Z and friends keep working.
+            if key.modifiers.contains(.command) && !key.isModifier { return false }
+            guard key.phase == .down else { return true }
+            if let found = store.findKey(sending: key.usage) {
+                store.selection = found
+            } else {
+                let name = Keycodes.basicLabels[UInt16(key.usage)] ?? "That key"
+                store.showToast("\(name) isn't on \(store.layerName(store.selectedLayer))", systemImage: "questionmark.circle")
+            }
+            return true
+        }
     }
 }
 
@@ -97,54 +122,6 @@ private struct KeyboardDeck: View {
             }
             .frame(maxWidth: .infinity)
             .animation(.smooth, value: store.selectedLayer)
-    }
-}
-
-/// The knob's turn-left and turn-right actions on the current layer.
-private struct KnobPanel: View {
-    @Environment(KeyboardStore.self) private var store
-
-    var body: some View {
-        GroupBox {
-            HStack(spacing: 14) {
-                ForEach(0..<store.encoderCount, id: \.self) { id in
-                    HStack(spacing: 8) {
-                        direction(id: id, clockwise: false)
-                        Image(systemName: "dial.medium")
-                            .font(.system(size: 26, weight: .light))
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        direction(id: id, clockwise: true)
-                    }
-                }
-            }
-            .padding(6)
-        } label: {
-            Label(store.encoderCount > 1 ? "Knobs" : "Knob", systemImage: "dial.low")
-                .help("Pressing the knob is a normal key in the layout above.")
-        }
-    }
-
-    private func direction(id: Int, clockwise: Bool) -> some View {
-        let selection = Selection.encoder(id: id, clockwise: clockwise)
-        let code = store.encoderCode(id: id, clockwise: clockwise)
-        return Button {
-            store.selection = selection
-        } label: {
-            VStack(spacing: 4) {
-                KeyCapView(label: code.map { store.label(for: $0) } ?? "–",
-                           kind: code.map(KeycodeKind.init) ?? .empty,
-                           isSelected: store.selection == selection)
-                    .frame(width: 58, height: 50)
-                Label(clockwise ? "Right" : "Left",
-                      systemImage: clockwise ? "arrow.clockwise" : "arrow.counterclockwise")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Knob turn \(clockwise ? "right" : "left")")
-        .accessibilityValue(code.map { store.label(for: $0) } ?? "Unknown")
     }
 }
 
@@ -213,9 +190,35 @@ private struct KeyLegend: View {
                 }
             }
             Spacer()
-            Text("▽ = transparent (uses the layer below)")
+            Text("Faded ▽ keys fall through to the layer below · Drag keycodes onto keys · ⌘Z undoes")
         }
         .font(.caption)
         .foregroundStyle(.secondary)
+    }
+}
+
+/// Shown while "Find by Pressing" is on.
+private struct FindBanner: View {
+    let done: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "keyboard.badge.eye")
+                .font(.title3)
+                .foregroundStyle(Color.accentColor)
+                .symbolEffect(.pulse, isActive: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Press any key on your keyboard").font(.headline)
+                Text("It's selected here so you can change it. Modifier keys work too.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Done", action: done)
+                .buttonStyle(.borderedProminent)
+        }
+        .padding(12)
+        .background(Color.accentColor.opacity(0.1), in: .rect(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor.opacity(0.3)))
     }
 }

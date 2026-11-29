@@ -4,6 +4,8 @@ import SwiftUI
 /// The drawing scales to the available width, up to `maxUnit` points per key unit.
 struct KeyboardCanvas: View {
     @Environment(KeyboardStore.self) private var store
+    @Environment(\.undoManager) private var undoManager
+    @State private var dropTarget: Selection?
     private let maxUnit: CGFloat = 64
     private let gap: CGFloat = 3
 
@@ -28,23 +30,51 @@ struct KeyboardCanvas: View {
     }
 
     private func keyButton(_ key: PlacedKey, unit: CGFloat) -> some View {
-        let code = store.keycode(row: key.row, col: key.col)
-        let label = code.map { store.label(for: $0) } ?? "\(key.row),\(key.col)"
-        let selection = Selection.key(row: key.row, col: key.col)
+        let target = Selection.key(row: key.row, col: key.col)
+        let stored = store.keycode(row: key.row, col: key.col)
+        let effective = store.effectiveCode(for: target)
+        let isInherited = stored == Keycodes.transparent && (effective?.layer ?? store.selectedLayer) != store.selectedLayer
+        let shown = effective?.code ?? stored
+        let label = shown.map { store.label(for: $0) } ?? "\(key.row),\(key.col)"
+        let flash = store.flash.flatMap { $0.target == target && $0.layer == store.selectedLayer ? $0.id : nil }
 
         return Button {
-            store.selection = selection
+            store.selection = target
         } label: {
             KeyCapView(label: label,
-                       kind: code.map(KeycodeKind.init) ?? .empty,
-                       isSelected: store.selection == selection,
-                       fontSize: max(8, unit * 0.2))
+                       kind: shown.map(KeycodeKind.init) ?? .empty,
+                       isSelected: store.selection == target,
+                       fontSize: max(8, unit * 0.2),
+                       isInherited: isInherited,
+                       isDropTarget: dropTarget == target,
+                       flashID: flash)
         }
         .buttonStyle(.plain)
-        .help(code.map { "Row \(key.row), column \(key.col) · \(Keycodes.hex($0))" } ?? "Row \(key.row), column \(key.col)")
+        .help(helpText(key: key, stored: stored, effective: effective, isInherited: isInherited))
+        .draggable(KeycodeDrag(code: stored ?? 0)) {
+            KeyCapView(label: label, kind: shown.map(KeycodeKind.init) ?? .empty)
+                .frame(width: 54, height: 50)
+        }
+        .dropDestination(for: KeycodeDrag.self) { items, _ in
+            guard let code = items.first?.code else { return false }
+            store.selection = target
+            store.assign(code, to: target, layer: store.selectedLayer, undoManager: undoManager)
+            return true
+        } isTargeted: { targeted in
+            if targeted { dropTarget = target } else if dropTarget == target { dropTarget = nil }
+        }
         .accessibilityLabel("Key row \(key.row), column \(key.col)")
-        .accessibilityValue(label.replacingOccurrences(of: "\n", with: " "))
-        .accessibilityAddTraits(store.selection == selection ? .isSelected : [])
+        .accessibilityValue(isInherited ? "Same as layer below: \(label)" : label.replacingOccurrences(of: "\n", with: " "))
+        .accessibilityAddTraits(store.selection == target ? .isSelected : [])
+    }
+
+    private func helpText(key: PlacedKey, stored: UInt16?, effective: (code: UInt16, layer: Int)?, isInherited: Bool) -> String {
+        let position = "Row \(key.row), column \(key.col)"
+        guard let stored else { return position }
+        if isInherited, let effective {
+            return "\(position) · transparent, so it does what \(store.layerName(effective.layer)) does"
+        }
+        return "\(position) · \(Keycodes.hex(stored)) · drag onto another key to copy it"
     }
 }
 

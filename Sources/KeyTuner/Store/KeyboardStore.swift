@@ -13,6 +13,18 @@ struct EncoderSlot: Hashable {
 }
 
 /// The file dialogs the app can show. Menu commands and views set `KeyboardStore.fileDialog` to open one.
+struct Toast: Identifiable, Equatable {
+    let id = UUID()
+    let message: String
+    let systemImage: String
+}
+
+struct FlashTarget: Equatable {
+    let id = UUID()
+    let layer: Int
+    let target: Selection
+}
+
 enum FileDialog: Identifiable {
     case loadDefinition
     case importBackup
@@ -78,6 +90,9 @@ final class KeyboardStore {
     var fileDialog: FileDialog?
     var isExportingBackup = false
     var isConfirmingReset = false
+    var toast: Toast?
+    /// The slot written most recently, so the canvas can briefly highlight it.
+    private(set) var flash: FlashTarget?
 
     // MARK: Private state
 
@@ -408,14 +423,22 @@ final class KeyboardStore {
 
     // MARK: - Writing
 
-    func assign(_ code: UInt16) {
-        guard let client, let selection, !busy else { return }
-        let layer = selectedLayer
+    /// Writes `code` to the current selection on the current layer.
+    func assign(_ code: UInt16, undoManager: UndoManager? = nil) {
+        guard let selection else { return }
+        assign(code, to: selection, layer: selectedLayer, undoManager: undoManager)
+    }
+
+    /// Writes `code` to a key or knob direction. The change is undoable through `undoManager` (Edit ▸ Undo).
+    func assign(_ code: UInt16, to target: Selection, layer: Int, undoManager: UndoManager?) {
+        guard let client, !busy else { return }
+        let previous = storedCode(target, layer: layer)
+        guard previous != code else { return }
         let rows = self.rows
         let cols = self.cols
         Task {
             do {
-                switch selection {
+                switch target {
                 case .key(let row, let col):
                     try await client.setKeycode(layer: layer, row: row, col: col, keycode: code)
                     let index = (layer * rows + row) * cols + col
@@ -424,10 +447,66 @@ final class KeyboardStore {
                     try await client.setEncoderKeycode(layer: layer, id: id, clockwise: clockwise, keycode: code)
                     self.encoderCodes[EncoderSlot(layer: layer, id: id, clockwise: clockwise)] = code
                 }
+                self.flash = FlashTarget(layer: layer, target: target)
+                self.showToast("\(self.slotName(target)) is now \(self.label(for: code).replacingOccurrences(of: "\n", with: " "))",
+                               systemImage: "checkmark.circle.fill")
+                if let previous, let undoManager {
+                    undoManager.registerUndo(withTarget: self) { store in
+                        MainActor.assumeIsolated {
+                            store.selectedLayer = layer
+                            store.selection = target
+                            store.assign(previous, to: target, layer: layer, undoManager: undoManager)
+                        }
+                    }
+                    undoManager.setActionName("Assign \(self.label(for: code).replacingOccurrences(of: "\n", with: " "))")
+                }
             } catch {
                 self.errorMessage = error.localizedDescription
             }
         }
+    }
+
+    private func storedCode(_ target: Selection, layer: Int) -> UInt16? {
+        switch target {
+        case .key(let row, let col): keycode(row: row, col: col, layer: layer)
+        case .encoder(let id, let clockwise): encoderCodes[EncoderSlot(layer: layer, id: id, clockwise: clockwise)]
+        }
+    }
+
+    func slotName(_ target: Selection) -> String {
+        switch target {
+        case .key(let row, let col): "Key \(row), \(col)"
+        case .encoder(_, let clockwise): clockwise ? "Knob right" : "Knob left"
+        }
+    }
+
+    /// What a key really does on the current layer: transparent keys fall through to the nearest lower layer.
+    func effectiveCode(for target: Selection) -> (code: UInt16, layer: Int)? {
+        var layer = selectedLayer
+        while layer >= 0 {
+            guard let code = storedCode(target, layer: layer) else { return nil }
+            if code != Keycodes.transparent || layer == 0 { return (code, layer) }
+            layer -= 1
+        }
+        return nil
+    }
+
+    /// The key on the current layer that sends `usage`, for "press a key to find it".
+    func findKey(sending usage: UInt8) -> Selection? {
+        var partial: Selection?
+        for key in placedKeys {
+            let target = Selection.key(row: key.row, col: key.col)
+            guard let code = effectiveCode(for: target)?.code else { continue }
+            if code == UInt16(usage) { return target }
+            if partial == nil, let composition = KeycodeComposition(keycode: code), composition.base == usage {
+                partial = target
+            }
+        }
+        return partial
+    }
+
+    func showToast(_ message: String, systemImage: String) {
+        toast = Toast(message: message, systemImage: systemImage)
     }
 
     func updateLighting(_ control: MenuControl, _ bytes: [UInt8], send: Bool) {
@@ -455,6 +534,7 @@ final class KeyboardStore {
                 await self.perform("Saving macros…") {
                     try await client.writeMacroBuffer(buffer)
                     await self.readMacros()
+                    self.showToast("Macros saved to the keyboard", systemImage: "checkmark.circle.fill")
                 }
             }
         } catch {
@@ -553,7 +633,9 @@ final class KeyboardStore {
 
     func backupExported(_ result: Result<URL, Error>) {
         switch result {
-        case .success: status = "Backup saved"
+        case .success:
+            status = "Backup saved"
+            showToast("Keymap backup saved", systemImage: "externaldrive.fill.badge.checkmark")
         case .failure(let error): errorMessage = error.localizedDescription
         }
     }
@@ -591,6 +673,7 @@ final class KeyboardStore {
                     }
                     try await self.readKeymap()
                     await self.readEncoders()
+                    self.showToast("Backup restored", systemImage: "checkmark.circle.fill")
                 }
             }
         } catch {
