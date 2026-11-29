@@ -17,7 +17,7 @@ A native macOS (SwiftUI) configurator for VIA-enabled QMK keyboards, built for t
 You need macOS 15 or later and Xcode 16+ (or the Command Line Tools with Swift 6). The code builds in the Swift 6 language mode.
 
 ```bash
-./make-app.sh          # builds KeyTuner.app; drag it to /Applications
+Scripts/make-app.sh    # builds KeyTuner.app; drag it to /Applications
 # or, for a quick run from Terminal:
 swift run -c release
 # run the unit tests:
@@ -53,6 +53,8 @@ All paths are under `Sources/KeyTuner/`.
 - `Views/`: SwiftUI UI: a sidebar for the keyboard and sections, the keymap canvas with a keycode inspector, lighting, and macros
 
 Unit tests for the parsers and codecs live in `Tests/KeyTunerTests/`.
+
+The app icon is drawn in code by `Scripts/render-icon.swift`. After changing it, run `Scripts/make-icon.sh` to regenerate `Resources/AppIcon.icns`.
 
 ## Licenses
 
