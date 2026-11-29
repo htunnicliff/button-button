@@ -16,6 +16,9 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
     var macroCount: UInt8 = 4
     var macroBuffer = [UInt8](repeating: 0, count: 64)
     private(set) var saves: [UInt8] = []
+    /// Set to answer Keychron's extension commands like Keychron firmware does.
+    var keychronFirmware: String?
+    var keychronDebounce: (mode: UInt8, time: UInt8) = (4, 5)
 
     private let lock = NSLock()
 
@@ -99,6 +102,22 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
             data[5] = UInt8(code & 0xFF)
         case 0x15:
             encoders["\(data[1]).\(data[2]).\(data[3])"] = UInt16(u16(data[4], data[5]))
+        case 0xA0 where keychronFirmware != nil:
+            data[1] = 2
+        case 0xA1 where keychronFirmware != nil:
+            for (index, byte) in Array(keychronFirmware!.utf8).prefix(30).enumerated() { data[1 + index] = byte }
+        case 0xA2 where keychronFirmware != nil:
+            data[1] = 0
+            data[2] = 0xE7 // default layer, Bluetooth, 2.4 GHz, debounce, Snap Click, Keychron RGB
+        case 0xA3 where keychronFirmware != nil:
+            data[1] = 2
+        case 0xA7 where keychronFirmware != nil && data[1] == 0x05:
+            data[2] = 0
+            data[4] = keychronDebounce.mode
+            data[5] = keychronDebounce.time
+        case 0xA7 where keychronFirmware != nil && data[1] == 0x06:
+            keychronDebounce = (data[2], data[3])
+            data[2] = 0
         default:
             data[0] = 0xFF
         }

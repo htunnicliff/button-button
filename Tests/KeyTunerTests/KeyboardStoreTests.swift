@@ -140,6 +140,26 @@ final class KeyboardStoreTests: XCTestCase {
         XCTAssertFalse(store.paletteCategories.map(\.name).contains("Macros"))
     }
 
+    func testKeychronExtrasAreDetectedByAskingTheFirmware() async throws {
+        try saveDefinition(twoByThree)
+        let plain = await connectedStore(SimulatedKeyboard())
+        XCTAssertNil(plain.vendor, "VIA firmware without Keychron's commands has no extension")
+
+        let keyboard = SimulatedKeyboard(layers: 4)
+        keyboard.keychronFirmware = "v1.1.2 2026-04-16-16:27:39"
+        let store = await connectedStore(keyboard)
+        let keychron = try XCTUnwrap(store.vendor as? KeychronExtension)
+        XCTAssertEqual(keychron.details.first?.value, "v1.1.2")
+        XCTAssertTrue(keychron.capabilities.contains("Per-key RGB"))
+        XCTAssertEqual(keychron.activeBaseLayer, 2)
+        XCTAssertTrue(store.layerName(2).hasSuffix("•"))
+        XCTAssertEqual(keychron.debounceMode, 4)
+
+        try await keychron.setDebounce(mode: 2, time: 8)
+        XCTAssertEqual(keyboard.keychronDebounce.mode, 2)
+        XCTAssertEqual(keyboard.keychronDebounce.time, 8)
+    }
+
     func testPlainGridWithoutALayout() async throws {
         let store = await connectedStore(SimulatedKeyboard(rows: 6, cols: 16))
         XCTAssertNil(store.definition)

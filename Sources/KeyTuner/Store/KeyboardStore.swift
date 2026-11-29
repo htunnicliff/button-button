@@ -73,6 +73,8 @@ final class KeyboardStore {
         }
     }
     private(set) var connected: HIDDeviceInfo?
+    /// Manufacturer extras the firmware offers beyond VIA, if any.
+    private(set) var vendor: (any VendorExtension)?
     private(set) var protocolVersion: Int?
 
     // MARK: Keymap
@@ -237,10 +239,14 @@ final class KeyboardStore {
 
     func layerName(_ layer: Int) -> String {
         // Keychron's QMK keymaps use: 0 Mac, 1 Mac Fn, 2 Windows, 3 Windows Fn.
+        let name: String
         if connected?.vendorID == 0x3434, layerCount == 4, (0..<4).contains(layer) {
-            return ["Mac", "Mac Fn", "Windows", "Win Fn"][layer]
+            name = ["Mac", "Mac Fn", "Windows", "Win Fn"][layer]
+        } else {
+            name = "Layer \(layer)"
         }
-        return "Layer \(layer)"
+        // Mark the base layer the keyboard is on (e.g. its Mac/Windows switch), when the firmware says.
+        return vendor?.activeBaseLayer == layer ? "\(name) •" : name
     }
 
     func label(for code: UInt16) -> String {
@@ -365,6 +371,7 @@ final class KeyboardStore {
         let succeeded = await perform("Reading \(info.name)…") {
             self.protocolVersion = try await client.protocolVersion()
             self.layerCount = try await client.layerCount()
+            self.vendor = await VendorExtensions.detect(client: client, store: self)
             await self.readLayoutOptions()
             self.selectedLayer = min(self.selectedLayer, max(0, self.layerCount - 1))
             try await self.readKeymap()
@@ -385,6 +392,7 @@ final class KeyboardStore {
 
     func disconnect(userInitiated: Bool = false) {
         client = nil
+        vendor = nil
         connected = nil
         protocolVersion = nil
         layerCount = 0
@@ -489,6 +497,7 @@ final class KeyboardStore {
     func reloadAll() async {
         guard client != nil else { return }
         await perform("Reloading…") {
+            await self.vendor?.refresh()
             try await self.readKeymap()
             await self.readEncoders()
             await self.readLighting()

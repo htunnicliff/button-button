@@ -5,6 +5,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     case keymap
     case lighting
     case macros
+    case settings
 
     var id: Self { self }
 
@@ -13,6 +14,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .keymap: "Keymap"
         case .lighting: "Lighting"
         case .macros: "Macros"
+        case .settings: "Keyboard Settings"
         }
     }
 
@@ -21,6 +23,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .keymap: "keyboard"
         case .lighting: "lightbulb.max"
         case .macros: "text.badge.plus"
+        case .settings: "gearshape"
         }
     }
 }
@@ -43,6 +46,13 @@ struct RootView: View {
                     case .keymap: KeymapScreen()
                     case .lighting: LightingScreen()
                     case .macros: MacrosScreen()
+                    case .settings:
+                        if let vendor = store.vendor, vendor.hasSettings {
+                            vendor.settingsView()
+                        } else {
+                            ContentUnavailableView("No Keyboard Settings", systemImage: "gearshape",
+                                                   description: Text("This keyboard's firmware has no extra settings KeyTuner knows about."))
+                        }
                     }
                 } else {
                     ConnectView()

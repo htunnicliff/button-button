@@ -13,7 +13,7 @@ struct Sidebar: View {
             }
 
             Section("Configure") {
-                ForEach(AppSection.allCases.filter { $0 != .lighting || store.mayHaveLighting }) { item in
+                ForEach(visibleSections) { item in
                     Label(item.title, systemImage: item.systemImage)
                         .badge(badge(for: item))
                         .tag(item)
@@ -29,6 +29,16 @@ struct Sidebar: View {
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusFooter()
+        }
+    }
+
+    private var visibleSections: [AppSection] {
+        AppSection.allCases.filter { section in
+            switch section {
+            case .lighting: store.mayHaveLighting
+            case .settings: store.vendor?.hasSettings ?? false
+            default: true
+            }
         }
     }
 
@@ -85,8 +95,17 @@ private struct DeviceCard: View {
                     detailRow("ID", connected.vidPid)
                     if let version = store.protocolVersion { detailRow("VIA", "Protocol \(version)") }
                     detailRow("Matrix", "\(store.rows) × \(store.cols)")
+                    if let vendor = store.vendor {
+                        ForEach(vendor.details, id: \.label) { detail in
+                            detailRow(detail.label, detail.value)
+                        }
+                    }
                 }
                 .font(.caption)
+
+                if let capabilities = store.vendor?.capabilities, !capabilities.isEmpty {
+                    FlowTags(tags: capabilities)
+                }
             }
 
             if store.isConnected {
@@ -186,6 +205,59 @@ private extension DefinitionSource {
         case .file: "Loaded from a VIA JSON file"
         case .viaLibrary: "From VIA's keyboard library"
         case .firmware: "Read from the keyboard (Vial)"
+        }
+    }
+}
+
+/// Small capability tags that wrap onto new lines.
+private struct FlowTags: View {
+    let tags: [String]
+
+    var body: some View {
+        FlowLayout(spacing: 4) {
+            ForEach(tags, id: \.self) { tag in
+                Text(tag)
+                    .font(.caption2.weight(.medium))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.quaternary, in: .capsule)
+            }
+        }
+    }
+}
+
+private struct FlowLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxWidth: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            maxWidth = max(maxWidth, x - spacing)
+        }
+        return CGSize(width: maxWidth, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
         }
     }
 }
