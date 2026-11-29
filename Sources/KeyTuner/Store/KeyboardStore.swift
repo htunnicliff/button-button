@@ -122,7 +122,7 @@ final class KeyboardStore {
 
     // MARK: Private state
 
-    @ObservationIgnored private let hid = HIDManager()
+    @ObservationIgnored private let hid: HIDManager?
     @ObservationIgnored private var handles: [UInt64: HIDDeviceHandle] = [:]
     @ObservationIgnored private var client: VIAClient?
     @ObservationIgnored private var userDisconnected = false
@@ -130,18 +130,23 @@ final class KeyboardStore {
     @ObservationIgnored private var userChoseDevice = false
     @ObservationIgnored private var autoConnectTask: Task<Void, Never>?
 
-    @ObservationIgnored private let library = DefinitionLibrary.standard
+    @ObservationIgnored private let library: DefinitionLibrary
 
-    init() {
-        hid.onDevicesChanged = { [weak self] list in
+    /// - Parameters:
+    ///   - library: Where layouts are remembered.
+    ///   - watchesDevices: Whether to look for real keyboards (tests connect to simulated ones instead).
+    init(library: DefinitionLibrary = .standard, watchesDevices: Bool = true) {
+        self.library = library
+        self.hid = watchesDevices ? HIDManager() : nil
+        hid?.onDevicesChanged = { [weak self] list in
             self?.devicesChanged(list)
         }
-        hid.onError = { [weak self] message in
+        hid?.onError = { [weak self] message in
             self?.errorMessage = message
             self?.status = "No access to HID devices"
         }
         library.migrateLegacyDefinition()
-        hid.start()
+        hid?.start()
     }
 
     // MARK: - Derived values
@@ -338,20 +343,26 @@ final class KeyboardStore {
 
     func connect() async {
         guard !connecting, let id = selectedDeviceID, let handle = handles[id] else { return }
+        await connect(to: handle, info: handle.info)
+    }
+
+    /// Connects to any VIA transport: a real keyboard, or a simulated one in tests.
+    func connect(to transport: any VIATransport, info: HIDDeviceInfo, lookUpLayouts: Bool? = nil) async {
+        guard !connecting else { return }
         connecting = true
         defer { connecting = false }
         disconnect()
-        let client = VIAClient(handle: handle)
+        let client = VIAClient(transport: transport)
         self.client = client
-        connected = handle.info
+        connected = info
         userDisconnected = false
 
-        loadStoredDefinition(for: handle.info)
-        if definition == nil, downloadsLayouts {
+        loadStoredDefinition(for: info)
+        if definition == nil, lookUpLayouts ?? downloadsLayouts {
             await lookUpDefinitionInVIALibrary()
         }
 
-        let succeeded = await perform("Reading \(handle.info.name)…") {
+        let succeeded = await perform("Reading \(info.name)…") {
             self.protocolVersion = try await client.protocolVersion()
             self.layerCount = try await client.layerCount()
             await self.readLayoutOptions()
@@ -364,8 +375,8 @@ final class KeyboardStore {
         if !succeeded {
             // Leave the half-read keyboard so the UI doesn't show an empty, "connected" board.
             disconnect()
-            status = "Couldn't read \(handle.info.name)"
-        } else if let selected = selectedDeviceID, selected != handle.info.id, handles[selected] != nil {
+            status = "Couldn't read \(info.name)"
+        } else if let selected = selectedDeviceID, selected != info.id, handles[selected] != nil {
             // The selection changed while this keyboard was being read; switch to the new one
             // once this call has finished (a nested call would be refused while `connecting` is set).
             Task { await self.connect() }

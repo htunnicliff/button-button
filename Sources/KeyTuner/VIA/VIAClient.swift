@@ -33,25 +33,40 @@ enum VIAError: LocalizedError {
     }
 }
 
+/// Something that carries 32-byte VIA packets to a keyboard and returns its reply: a real HID device,
+/// or a simulated keyboard in tests. Called on a background queue; may block.
+protocol VIATransport: AnyObject, Sendable {
+    func transact(_ request: [UInt8], echoLength: Int) throws -> [UInt8]
+}
+
+extension HIDDeviceHandle: VIATransport {
+    func transact(_ request: [UInt8], echoLength: Int) throws -> [UInt8] {
+        try transact(request, echoLength: echoLength, timeout: 1.0)
+    }
+}
+
 /// Talks VIA to one keyboard. All requests run one at a time on a private serial queue.
 final class VIAClient: @unchecked Sendable {
     /// Payload bytes per buffer read/write (32-byte packet minus a 4-byte header).
     private static let chunk = 28
 
-    let handle: HIDDeviceHandle
+    let transport: any VIATransport
     private let queue = DispatchQueue(label: "KeyTuner.VIA")
 
-    init(handle: HIDDeviceHandle) {
-        self.handle = handle
+    init(transport: any VIATransport) {
+        self.transport = transport
     }
 
     @discardableResult
     func send(_ bytes: [UInt8], echo: Int = 1) async throws -> [UInt8] {
-        let handle = self.handle
+        let transport = self.transport
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[UInt8], Error>) in
             queue.async {
                 do {
-                    continuation.resume(returning: try handle.transact(bytes, echoLength: echo))
+                    let reply = try transport.transact(bytes, echoLength: echo)
+                    // 0xFF in place of the command byte is VIA's "unhandled command" answer.
+                    if reply.first == 0xFF, bytes.first != 0xFF { throw HIDError.unhandled(bytes.first ?? 0) }
+                    continuation.resume(returning: reply)
                 } catch {
                     continuation.resume(throwing: error)
                 }

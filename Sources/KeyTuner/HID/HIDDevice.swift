@@ -81,7 +81,7 @@ final class HIDDeviceHandle: @unchecked Sendable {
     ///
     /// Matching more than the command byte stops a late reply to an earlier, timed-out read from being
     /// taken as the answer to a later read of a different offset.
-    func transact(_ request: [UInt8], echoLength: Int = 1, timeout: TimeInterval = 1.0) throws -> [UInt8] {
+    func transact(_ request: [UInt8], echoLength: Int, timeout: TimeInterval) throws -> [UInt8] {
         var packet = [UInt8](repeating: 0, count: HIDDeviceHandle.reportSize)
         for (index, byte) in request.prefix(HIDDeviceHandle.reportSize).enumerated() {
             packet[index] = byte
