@@ -13,7 +13,7 @@ struct KeycodeCategory: Identifiable {
     var id: String { name }
 }
 
-/// QMK keycode values (keycodes v1, used by VIA protocol 12+ and Keychron's V Max firmware).
+/// QMK keycode values (keycodes v1, used by VIA protocol 12 and later).
 enum Keycodes {
     static func hex(_ code: UInt16) -> String { String(format: "0x%04X", code) }
 
@@ -200,12 +200,12 @@ enum Keycodes {
         }
         result.append(KeycodeCategory(name: "Layers", entries: layerEntries))
 
-        var lighting = entries(range(0x7820, 0x782A), help: { _ in "Classic RGB code (what Keychron's firmware uses)" })
+        var lighting = entries(range(0x7820, 0x782A), help: { _ in "QMK's classic lighting code (works on most keyboards)" })
         lighting += entries(range(0x7840, 0x784C), help: { _ in "Newer QMK RGB Matrix code" })
         result.append(KeycodeCategory(name: "Lighting", entries: lighting))
 
         if !custom.isEmpty {
-            result.append(KeycodeCategory(name: "Keychron", entries: entries(
+            result.append(KeycodeCategory(name: "Keyboard", entries: entries(
                 (0..<min(custom.count, 64)).map { UInt16(0x7E00 + $0) },
                 help: { code in
                     let index = Int(code) - 0x7E00

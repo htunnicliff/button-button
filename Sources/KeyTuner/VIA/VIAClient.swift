@@ -85,6 +85,39 @@ final class VIAClient: @unchecked Sendable {
         return Int(reply[1])
     }
 
+    // MARK: Keyboard values
+
+    /// VIA "keyboard value" ids (id_get_keyboard_value / id_set_keyboard_value).
+    enum KeyboardValue: UInt8 {
+        case uptime = 0x01
+        case layoutOptions = 0x02
+        case switchMatrixState = 0x03
+        case firmwareVersion = 0x04
+        case deviceIndication = 0x05
+    }
+
+    func keyboardValue(_ value: KeyboardValue, parameters: [UInt8] = [], length: Int) async throws -> [UInt8] {
+        let header = [VIACommand.getKeyboardValue, value.rawValue] + parameters
+        let reply = try await send(header, echo: 2)
+        let end = min(reply.count, header.count + length)
+        return header.count < end ? Array(reply[header.count..<end]) : []
+    }
+
+    func setKeyboardValue(_ value: KeyboardValue, _ bytes: [UInt8]) async throws {
+        try await send([VIACommand.setKeyboardValue, value.rawValue] + bytes)
+    }
+
+    /// The layout options the keyboard has stored (VIA packs every choice into one 32-bit value).
+    func layoutOptions() async throws -> UInt32 {
+        let bytes = try await keyboardValue(.layoutOptions, length: 4)
+        guard bytes.count == 4 else { return 0 }
+        return bytes.reduce(0) { $0 << 8 | UInt32($1) }
+    }
+
+    func setLayoutOptions(_ packed: UInt32) async throws {
+        try await setKeyboardValue(.layoutOptions, [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: packed >> $0) })
+    }
+
     // MARK: Keymap
 
     func readKeymap(layers: Int, rows: Int, cols: Int) async throws -> [UInt16] {

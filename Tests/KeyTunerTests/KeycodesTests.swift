@@ -36,7 +36,7 @@ final class KeycodesTests: XCTestCase {
 
     func testCategoriesIncludeOptionalSections() {
         let names = Keycodes.categories(layers: 4, macroCount: 2, custom: [CustomKeycode(name: "X", shortName: nil)]).map(\.name)
-        XCTAssertTrue(names.contains("Keychron"))
+        XCTAssertTrue(names.contains("Keyboard"))
         XCTAssertTrue(names.contains("Macros"))
         XCTAssertFalse(Keycodes.categories(layers: 4, macroCount: 0, custom: []).map(\.name).contains("Macros"))
     }

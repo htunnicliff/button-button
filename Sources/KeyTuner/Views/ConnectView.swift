@@ -10,10 +10,10 @@ struct ConnectView: View {
                   systemImage: store.devices.isEmpty ? "cable.connector" : "keyboard")
         } description: {
             VStack(alignment: .leading, spacing: 10) {
-                step(1, "Plug the keyboard in with a USB-C cable.")
-                step(2, "Set the mode switch on the back to **Cable**. VIA doesn't work over Bluetooth or 2.4 GHz.")
-                step(3, "Quit Keychron Launcher or VIA if either is open in a browser.")
-                step(4, "For the real layout, load the keyboard's VIA JSON from the manufacturer's website.")
+                step(1, "Plug the keyboard in with a USB cable. Most wireless keyboards can only be configured over the cable.")
+                step(2, "KeyTuner works with keyboards running **VIA** or **Vial** firmware (most QMK keyboards).")
+                step(3, "Quit other keyboard apps, such as VIA, Vial, or your keyboard maker's configurator.")
+                step(4, "If KeyTuner can't find your keyboard's layout, load its VIA JSON from the maker's website.")
             }
             .frame(maxWidth: 440, alignment: .leading)
             .padding(.top, 6)

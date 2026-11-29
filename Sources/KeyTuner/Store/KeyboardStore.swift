@@ -25,6 +25,16 @@ struct FlashTarget: Equatable {
     let target: Selection
 }
 
+/// Where a keyboard's layout definition came from.
+enum DefinitionSource: Equatable {
+    /// A VIA JSON the person loaded.
+    case file
+    /// Downloaded from VIA's keyboard library.
+    case viaLibrary
+    /// Read from the keyboard's own firmware (Vial).
+    case firmware
+}
+
 enum FileDialog: Identifiable {
     case loadDefinition
     case importBackup
@@ -56,9 +66,9 @@ final class KeyboardStore {
     var selectedLayer = 0
     var selection: Selection?
     private(set) var definition: KeyboardDefinition?
-    var layoutChoices: [Int] = [] {
-        didSet { UserDefaults.standard.set(layoutChoices, forKey: Self.layoutChoicesKey) }
-    }
+    private(set) var layoutChoices: [Int] = []
+    /// Where the current definition came from, for the sidebar.
+    private(set) var definitionSource: DefinitionSource?
     var gridRows = 6 {
         didSet { if gridRows != oldValue { Task { await reloadAll() } } }
     }
@@ -104,7 +114,7 @@ final class KeyboardStore {
     @ObservationIgnored private var userChoseDevice = false
     @ObservationIgnored private var autoConnectTask: Task<Void, Never>?
 
-    private static let layoutChoicesKey = "layoutChoices"
+    @ObservationIgnored private let library = DefinitionLibrary.standard
 
     init() {
         hid.onDevicesChanged = { [weak self] list in
@@ -114,8 +124,8 @@ final class KeyboardStore {
             self?.errorMessage = message
             self?.status = "No access to HID devices"
         }
+        library.migrateLegacyDefinition()
         hid.start()
-        loadSavedDefinition()
     }
 
     // MARK: - Derived values
@@ -142,10 +152,37 @@ final class KeyboardStore {
         Keycodes.categories(layers: layerCount, macroCount: macros.count, custom: customKeycodes)
     }
 
-    var lightingControls: [MenuControl] {
-        let controls = definition?.menuControls ?? []
-        return controls.isEmpty ? MenuParser.builtin(named: "qmk_rgb_matrix") : controls
+    /// Controls to ask the keyboard about: the definition's menus, or (without menus) every stock VIA menu.
+    private var lightingCandidates: [MenuControl] {
+        if let definition {
+            guard definition.hasLighting else { return [] }
+            if !definition.menuControls.isEmpty { return definition.menuControls }
+        }
+        return MenuParser.probeOrder.flatMap { MenuParser.builtin(named: $0) }
     }
+
+    /// Lighting controls the keyboard answered, minus those hidden by their `showIf` condition.
+    var lightingControls: [MenuControl] {
+        let values = lightingIntValues
+        return lightingCandidates.filter { control in
+            guard lightingValues[control.id] != nil else { return false }
+            guard let condition = control.showIf else { return true }
+            return ShowIfCondition.evaluate(condition, values: values)
+        }
+    }
+
+    /// Current values by menu identifier, for `showIf` conditions.
+    private var lightingIntValues: [String: Int] {
+        var values: [String: Int] = [:]
+        for control in lightingCandidates where !control.identifier.isEmpty {
+            guard let bytes = lightingValues[control.id], let first = bytes.first else { continue }
+            values[control.identifier] = control.byteCount == 2 && bytes.count >= 2 ? Int(first) << 8 | Int(bytes[1]) : Int(first)
+        }
+        return values
+    }
+
+    /// False when the definition says there is no lighting, so the section can be hidden.
+    var mayHaveLighting: Bool { definition?.hasLighting ?? true }
 
     var lightingSections: [String] {
         var seen = Set<String>()
@@ -158,7 +195,7 @@ final class KeyboardStore {
         }
         guard let connected else { return nil }
         guard let definition else {
-            return "Showing a plain grid. Load the V10 Max VIA JSON from Keychron's website to see the real Alice layout."
+            return "Showing a plain grid because KeyTuner has no layout for this keyboard. Load its VIA JSON (usually on the maker's website) to see the real layout."
         }
         if let vendor = definition.vendorID, let product = definition.productID,
            vendor != connected.vendorID || product != connected.productID {
@@ -171,8 +208,8 @@ final class KeyboardStore {
     var hasUnsavedMacros: Bool { macros != savedMacros }
 
     func layerName(_ layer: Int) -> String {
-        // Keychron's V Max keymaps use: 0 Mac, 1 Mac Fn, 2 Windows, 3 Windows Fn.
-        if layerCount == 4, (0..<4).contains(layer) {
+        // Keychron's QMK keymaps use: 0 Mac, 1 Mac Fn, 2 Windows, 3 Windows Fn.
+        if connected?.vendorID == 0x3434, layerCount == 4, (0..<4).contains(layer) {
             return ["Mac", "Mac Fn", "Windows", "Win Fn"][layer]
         }
         return "Layer \(layer)"
@@ -263,15 +300,17 @@ final class KeyboardStore {
         selectedDeviceID = id
     }
 
-    /// The keyboard the loaded VIA JSON describes, else a Keychron board, else anything.
-    /// Keychron's 2.4 GHz Link dongle also exposes a VIA interface, so a plain vendor match isn't enough.
+    /// A keyboard KeyTuner has a layout for, else a keyboard that isn't a wireless receiver, else anything.
+    /// Wireless receivers (such as Keychron's Link dongle) expose a VIA interface too but rarely answer it.
     private func preferredDevice() -> HIDDeviceInfo? {
-        if let definition, let vendor = definition.vendorID, let product = definition.productID,
-           let match = devices.first(where: { $0.vendorID == vendor && $0.productID == product }) {
-            return match
+        if let known = devices.first(where: { library.contains(vendorID: $0.vendorID, productID: $0.productID) }) {
+            return known
         }
-        let keychron = devices.filter { $0.vendorID == 0x3434 }
-        return keychron.first(where: { !$0.name.localizedCaseInsensitiveContains("link") }) ?? keychron.first ?? devices.first
+        let receiverWords = ["link", "receiver", "dongle", "2.4g"]
+        let keyboards = devices.filter { device in
+            !receiverWords.contains { device.name.localizedCaseInsensitiveContains($0) }
+        }
+        return keyboards.first ?? devices.first
     }
 
     func connect() async {
@@ -284,9 +323,12 @@ final class KeyboardStore {
         connected = handle.info
         userDisconnected = false
 
+        loadStoredDefinition(for: handle.info)
+
         let succeeded = await perform("Reading \(handle.info.name)…") {
             self.protocolVersion = try await client.protocolVersion()
             self.layerCount = try await client.layerCount()
+            await self.readLayoutOptions()
             self.selectedLayer = min(self.selectedLayer, max(0, self.layerCount - 1))
             try await self.readKeymap()
             await self.readEncoders()
@@ -379,7 +421,7 @@ final class KeyboardStore {
     private func readLighting() async {
         guard let client else { return }
         var values: [String: [UInt8]] = [:]
-        for control in lightingControls {
+        for control in lightingCandidates {
             if let value = try? await client.customGet(channel: control.channel, valueID: control.valueID,
                                                         extra: control.extra, length: control.byteCount) {
                 values[control.id] = value
@@ -555,22 +597,33 @@ final class KeyboardStore {
 
     // MARK: - Layout definition (VIA JSON)
 
-    private var definitionFileURL: URL? {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("KeyTuner", isDirectory: true)
-            .appendingPathComponent("definition.json")
+    /// Loads the layout KeyTuner remembers for a keyboard, if any.
+    private func loadStoredDefinition(for device: HIDDeviceInfo) {
+        guard let data = library.load(vendorID: device.vendorID, productID: device.productID),
+              let parsed = try? KeyboardDefinition.parse(data) else {
+            definition = nil
+            definitionSource = nil
+            layoutChoices = []
+            return
+        }
+        apply(parsed, source: .file)
     }
 
+    /// Uses a VIA JSON the person picked. It is remembered for the keyboard it describes
+    /// (or, if it names none, for the connected keyboard).
     func loadDefinition(from url: URL) {
         do {
             let data = try Self.readFile(url)
-            try applyDefinition(data, restoringChoices: false)
-            if let destination = definitionFileURL {
-                try? FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? data.write(to: destination)
+            let parsed = try KeyboardDefinition.parse(data)
+            if let vendor = parsed.vendorID ?? connected?.vendorID, let product = parsed.productID ?? connected?.productID {
+                try library.save(data, vendorID: vendor, productID: product)
             }
+            apply(parsed, source: .file)
             if client != nil {
-                Task { await self.reloadAll() }
+                Task {
+                    await self.readLayoutOptions()
+                    await self.reloadAll()
+                }
             }
         } catch {
             errorMessage = "Couldn't use that file: \(error.localizedDescription)"
@@ -578,28 +631,64 @@ final class KeyboardStore {
     }
 
     func clearDefinition() {
+        if let connected {
+            library.remove(vendorID: connected.vendorID, productID: connected.productID)
+        }
+        if let vendor = definition?.vendorID, let product = definition?.productID {
+            library.remove(vendorID: vendor, productID: product)
+        }
         definition = nil
+        definitionSource = nil
         layoutChoices = []
         selection = nil
-        if let url = definitionFileURL { try? FileManager.default.removeItem(at: url) }
         if client != nil { Task { await self.reloadAll() } }
     }
 
-    private func applyDefinition(_ data: Data, restoringChoices: Bool) throws {
-        let parsed = try KeyboardDefinition.parse(data)
+    private func apply(_ parsed: KeyboardDefinition, source: DefinitionSource) {
         definition = parsed
-        let saved = restoringChoices ? (UserDefaults.standard.array(forKey: Self.layoutChoicesKey) as? [Int]) : nil
-        if let saved, saved.count == parsed.layoutOptions.count {
-            layoutChoices = saved
-        } else {
-            layoutChoices = Array(repeating: 0, count: parsed.layoutOptions.count)
-        }
+        definitionSource = source
+        layoutChoices = savedLayoutChoices(for: parsed) ?? Array(repeating: 0, count: parsed.layoutOptions.count)
         selection = nil
     }
 
-    private func loadSavedDefinition() {
-        guard let url = definitionFileURL, let data = try? Data(contentsOf: url) else { return }
-        try? applyDefinition(data, restoringChoices: true)
+    // MARK: - Layout options
+
+    private var layoutChoicesKey: String? {
+        connected.map { "layoutChoices." + DefinitionLibrary.key(vendorID: $0.vendorID, productID: $0.productID) }
+    }
+
+    private func savedLayoutChoices(for definition: KeyboardDefinition) -> [Int]? {
+        guard let key = layoutChoicesKey,
+              let saved = UserDefaults.standard.array(forKey: key) as? [Int],
+              saved.count == definition.layoutOptions.count else { return nil }
+        return saved
+    }
+
+    /// Reads the layout options the keyboard stores (VIA keeps them on the board, so they follow it between computers).
+    private func readLayoutOptions() async {
+        guard let client, let definition, !definition.layoutOptions.isEmpty,
+              let packed = try? await client.layoutOptions() else { return }
+        let counts = definition.layoutOptions.map(\.choices.count)
+        let choices = LayoutOptionPacking.unpack(packed, counts: counts)
+        if zip(choices, counts).allSatisfy({ $0 < $1 }) {
+            layoutChoices = choices
+        }
+    }
+
+    /// Changes one layout option, remembers it, and stores it on the keyboard.
+    func setLayoutChoice(_ choice: Int, forOption option: Int) {
+        guard option < layoutChoices.count, let definition else { return }
+        layoutChoices[option] = choice
+        if let key = layoutChoicesKey { UserDefaults.standard.set(layoutChoices, forKey: key) }
+        guard let client else { return }
+        let packed = LayoutOptionPacking.pack(layoutChoices, counts: definition.layoutOptions.map(\.choices.count))
+        Task {
+            do {
+                try await client.setLayoutOptions(packed)
+            } catch {
+                self.status = "The keyboard didn't store the layout option"
+            }
+        }
     }
 
     /// Reads a file picked in a SwiftUI file dialog, which may hand back a security-scoped URL.

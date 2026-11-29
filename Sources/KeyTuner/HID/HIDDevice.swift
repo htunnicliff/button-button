@@ -29,9 +29,9 @@ enum HIDError: LocalizedError {
         case .notConnected:
             return "The keyboard is not connected."
         case .writeFailed(let code):
-            return String(format: "Sending to the keyboard failed (IOReturn 0x%08X). Is it still plugged in with the switch on Cable?", code)
+            return String(format: "Sending to the keyboard failed (IOReturn 0x%08X). Is it still plugged in? Wireless keyboards usually need a cable for configuration.", code)
         case .timeout:
-            return "The keyboard didn't answer. Close Keychron Launcher or VIA if they're open in a browser, then try again."
+            return "The keyboard didn't answer. Close other keyboard apps (VIA, Vial, or your keyboard maker's configurator), then try again."
         case .unhandled(let command):
             return String(format: "This firmware doesn't support VIA command 0x%02X.", command)
         }

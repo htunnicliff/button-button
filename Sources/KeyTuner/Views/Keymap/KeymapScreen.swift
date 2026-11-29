@@ -167,9 +167,7 @@ private struct LayoutPanel: View {
     private func choiceBinding(_ group: Int) -> Binding<Int> {
         Binding(
             get: { group < store.layoutChoices.count ? store.layoutChoices[group] : 0 },
-            set: { value in
-                if group < store.layoutChoices.count { store.layoutChoices[group] = value }
-            }
+            set: { value in store.setLayoutChoice(value, forOption: group) }
         )
     }
 }

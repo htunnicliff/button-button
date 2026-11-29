@@ -68,7 +68,7 @@ struct RootView: View {
         }
         .fileDialogMessage(store.fileDialog == .importBackup
                            ? "Choose a keymap backup exported by KeyTuner."
-                           : "Choose the VIA JSON for your keyboard (Keychron publishes one for the V10 Max).")
+                           : "Choose the VIA JSON for your keyboard. Keyboard makers usually publish one on their website.")
         .fileExporter(
             isPresented: $store.isExportingBackup,
             document: store.makeBackup(),

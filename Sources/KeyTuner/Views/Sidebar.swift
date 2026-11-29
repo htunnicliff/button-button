@@ -13,7 +13,7 @@ struct Sidebar: View {
             }
 
             Section("Configure") {
-                ForEach(AppSection.allCases) { item in
+                ForEach(AppSection.allCases.filter { $0 != .lighting || store.mayHaveLighting }) { item in
                     Label(item.title, systemImage: item.systemImage)
                         .badge(badge(for: item))
                         .tag(item)
@@ -122,6 +122,11 @@ private struct LayoutCard: View {
             if let definition = store.definition {
                 Label(definition.name, systemImage: "doc.text")
                     .lineLimit(1)
+                if let source = store.definitionSource {
+                    Text(source.caption)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 HStack {
                     Button("Change…") { store.fileDialog = .loadDefinition }
                     Button("Forget", role: .destructive) { store.clearDefinition() }
@@ -157,5 +162,15 @@ private struct StatusFooter: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+}
+
+private extension DefinitionSource {
+    var caption: String {
+        switch self {
+        case .file: "Loaded from a VIA JSON file"
+        case .viaLibrary: "From VIA's keyboard library"
+        case .firmware: "Read from the keyboard (Vial)"
+        }
     }
 }
