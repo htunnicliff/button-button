@@ -115,11 +115,9 @@ struct LightingModel {
 
 // MARK: - Live preview
 
-/// A small keyboard that imitates the current effect, color, brightness and speed.
+/// A keyboard that imitates the current effect, color, brightness and speed.
 private struct LightingPreview: View {
     let model: LightingModel
-
-    private let rows = [14, 14, 13, 12, 9]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -138,92 +136,20 @@ private struct LightingPreview: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(.quaternary, in: .capsule)
+                    .help("An approximation drawn by KeyTuner; your keyboard's firmware has the final say")
             }
 
-            TimelineView(.animation(paused: style == .off || style == .solid)) { timeline in
-                Canvas { context, size in
-                    draw(in: &context, size: size, time: timeline.date.timeIntervalSinceReferenceDate)
-                }
-            }
-            .frame(height: 150)
-            .padding(14)
-            .background(Color.black.opacity(0.85), in: .rect(cornerRadius: 14, style: .continuous))
-            .accessibilityLabel("Lighting preview")
+            EffectCanvas(effect: LightingEffect(name: model.effectName),
+                         hue: model.hue, saturation: model.saturation,
+                         brightness: model.brightness, speed: model.speed)
+                .frame(height: 150)
+                .padding(14)
+                .background(Color.black.opacity(0.85), in: .rect(cornerRadius: 14, style: .continuous))
+                .accessibilityLabel("Lighting preview")
         }
         .padding(18)
         .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
-    }
-
-    private enum Style { case off, solid, breathing, rainbow, wave, rain, reactive }
-
-    private var style: Style {
-        let name = model.effectName.lowercased()
-        if name.contains("off") || model.brightness == 0 { return .off }
-        if name.contains("breath") { return .breathing }
-        if name.contains("cycle") || name.contains("rainbow") || name.contains("pinwheel") || name.contains("spiral") { return .rainbow }
-        if name.contains("wave") || name.contains("band") || name.contains("beacon") || name.contains("pendulum") { return .wave }
-        if name.contains("rain") { return .rain }
-        if name.contains("reactive") || name.contains("splash") || name.contains("heatmap") { return .reactive }
-        return .solid
-    }
-
-    private func draw(in context: inout GraphicsContext, size: CGSize, time: TimeInterval) {
-        let gap: CGFloat = 5
-        let rowHeight = (size.height - gap * CGFloat(rows.count - 1)) / CGFloat(rows.count)
-        let rate = 0.3 + model.speed * 2.2
-        for (rowIndex, count) in rows.enumerated() {
-            let width = (size.width - gap * CGFloat(count - 1)) / CGFloat(count)
-            for col in 0..<count {
-                let x = CGFloat(col) * (width + gap)
-                let y = CGFloat(rowIndex) * (rowHeight + gap)
-                let position = Double(col) / Double(max(count - 1, 1))
-                let color = keyColor(position: position, row: rowIndex, col: col, time: time * rate)
-                let rect = CGRect(x: x, y: y, width: width, height: rowHeight)
-                let path = Path(roundedRect: rect, cornerRadius: 4)
-                context.fill(path, with: .color(color))
-                context.stroke(path, with: .color(.white.opacity(0.08)), lineWidth: 0.5)
-            }
-        }
-    }
-
-    /// A stable pseudo-random 0…1 per key, so rain and reactive effects don't line up in rows or columns.
-    private static func scatter(_ a: Int, _ b: Int) -> Double {
-        var hash = UInt32(truncatingIfNeeded: a &* 73_856_093 ^ b &* 19_349_663)
-        hash ^= hash >> 13
-        hash = hash &* 0x5BD1_E995
-        hash ^= hash >> 15
-        return Double(hash % 1000) / 1000
-    }
-
-    private func keyColor(position: Double, row: Int, col: Int, time: Double) -> Color {
-        let base = model.brightness
-        let hue = model.hue
-        let saturation = model.saturation
-        switch style {
-        case .off:
-            return Color.white.opacity(0.06)
-        case .solid:
-            return Color(hue: hue, saturation: saturation, brightness: 1).opacity(0.15 + 0.85 * base)
-        case .breathing:
-            let level = (sin(time * 2) + 1) / 2
-            return Color(hue: hue, saturation: saturation, brightness: 1).opacity(0.1 + 0.9 * base * level)
-        case .rainbow:
-            let shifted = (position + Double(row) * 0.05 + time * 0.15).truncatingRemainder(dividingBy: 1)
-            return Color(hue: shifted, saturation: 0.85, brightness: 1).opacity(0.15 + 0.85 * base)
-        case .wave:
-            let level = (sin(position * 6 - time * 3) + 1) / 2
-            return Color(hue: hue, saturation: saturation, brightness: 1).opacity(0.1 + 0.9 * base * level)
-        case .rain:
-            let seed = Self.scatter(row, col)
-            let level = max(0, sin(time * 1.5 + seed * 12) - 0.6) / 0.4
-            return Color(hue: (hue + seed * 0.3).truncatingRemainder(dividingBy: 1), saturation: max(saturation, 0.6), brightness: 1)
-                .opacity(0.08 + 0.92 * base * level)
-        case .reactive:
-            let seed = Self.scatter(col, row)
-            let level = max(0, sin(time * 2.2 + seed * 20) - 0.85) / 0.15
-            return Color(hue: hue, saturation: saturation, brightness: 1).opacity(0.08 + 0.92 * base * level)
-        }
     }
 }
 
@@ -242,7 +168,7 @@ private struct LightingSection: View {
                 ColorCard(value: ControlValue(store: store, control: control))
             }
             ForEach(controls.filter(\.isLargeDropdown)) { control in
-                EffectGallery(value: ControlValue(store: store, control: control))
+                EffectGallery(value: ControlValue(store: store, control: control), model: LightingModel(store: store))
             }
 
             let simple = controls.filter { !$0.isColor && !$0.isLargeDropdown }
@@ -453,9 +379,10 @@ struct HueSaturationWheel: View {
 /// Every effect as a tile, so they can be scanned and compared instead of scrolled through in a menu.
 private struct EffectGallery: View {
     let value: ControlValue
+    let model: LightingModel
     @State private var search = ""
 
-    private let columns = [GridItem(.adaptive(minimum: 150), spacing: 8)]
+    private let columns = [GridItem(.adaptive(minimum: 150), spacing: 10)]
 
     private var options: [MenuOption] {
         if case .dropdown(let options) = value.control.kind { return options }
@@ -477,7 +404,7 @@ private struct EffectGallery: View {
             }
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(shown, id: \.self) { option in
-                    EffectTile(name: option.label, isSelected: option.value == current) {
+                    EffectTile(name: option.label, model: model, isSelected: option.value == current) {
                         value.set(option.value, send: true)
                     }
                 }
@@ -492,8 +419,10 @@ private struct EffectGallery: View {
     }
 }
 
+/// One effect: a small animated preview above its name. Previews animate on hover and for the current effect.
 private struct EffectTile: View {
     let name: String
+    let model: LightingModel
     let isSelected: Bool
     let action: () -> Void
 
@@ -501,40 +430,33 @@ private struct EffectTile: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: Self.symbol(for: name))
-                    .font(.system(size: 15, weight: .medium))
-                    .frame(width: 22)
-                    .foregroundStyle(isSelected ? Color.white : Color.accentColor)
+            VStack(alignment: .leading, spacing: 7) {
+                EffectCanvas(effect: LightingEffect(name: name),
+                             hue: model.hue, saturation: model.saturation,
+                             brightness: 1, speed: model.speed,
+                             isAnimating: isHovered || isSelected,
+                             keyGap: 1.5, cornerRadius: 1.5)
+                    .frame(height: 38)
+                    .padding(6)
+                    .background(Color.black.opacity(0.85), in: .rect(cornerRadius: 7))
                 Text(name)
-                    .font(.callout)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                    .font(.callout.weight(isSelected ? .semibold : .regular))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                     .foregroundStyle(isSelected ? Color.white : Color.primary)
-                Spacer(minLength: 0)
+                    .padding(.horizontal, 2)
             }
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(7)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.08 : 0.04),
-                        in: .rect(cornerRadius: 9))
+                        in: .rect(cornerRadius: 11))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(name)
         .onHover { isHovered = $0 }
         .animation(.snappy(duration: 0.15), value: isSelected)
+        .accessibilityLabel(name)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-    }
-
-    static func symbol(for name: String) -> String {
-        let name = name.lowercased()
-        let table: [(String, String)] = [
-            ("off", "power"), ("none", "power"), ("heatmap", "flame"), ("digital rain", "text.alignleft"), ("rain", "cloud.rain"),
-            ("splash", "drop"), ("reactive", "hand.tap"), ("breath", "wind"), ("beacon", "dot.radiowaves.left.and.right"),
-            ("pinwheel", "fanblades"), ("spiral", "hurricane"), ("chevron", "chevron.right.2"), ("wave", "water.waves"),
-            ("band", "water.waves"), ("pendulum", "metronome"), ("cycle", "arrow.triangle.2.circlepath"),
-            ("rainbow", "rainbow"), ("gradient", "circle.lefthalf.filled"), ("alphas", "character"),
-            ("solid", "circle.fill"), ("jellybean", "circle.grid.3x3.fill"),
-        ]
-        return table.first { name.contains($0.0) }?.1 ?? "sparkles"
     }
 }
