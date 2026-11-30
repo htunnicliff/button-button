@@ -33,7 +33,10 @@ xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "
 # normally generates; do the same here from the sources and the compiler's constant values.
 find "$PWD/Sources" -name '*.swift' > "$SCRATCH/sources.txt"
 # Only this module's constants from the release build (stale files from other builds would confuse it).
-find "$SCRATCH" -name '*.swiftconstvalues' -path '*/ButtonButton.build/Release/*' > "$SCRATCH/constvalues.txt"
+# Xcode 27's default build system writes them under out/…/ButtonButton.build/Release/; the older native
+# one (Xcode 26) under <triple>/release/ButtonButton.build/.
+find "$SCRATCH" -name '*.swiftconstvalues' \
+    \( -path '*/ButtonButton.build/Release/*' -o -path '*/release/ButtonButton.build/*' \) > "$SCRATCH/constvalues.txt"
 TOOLCHAIN="$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")"
 if ! xcrun appintentsmetadataprocessor --output "$APP/Contents/Resources" --toolchain-dir "$TOOLCHAIN" \
         --module-name ButtonButton --sdk-root "$(xcrun --show-sdk-path)" \
