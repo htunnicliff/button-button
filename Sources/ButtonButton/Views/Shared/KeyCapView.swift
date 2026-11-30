@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Broad groups of keycodes, used to tint keycaps so layer keys, macros and so on stand out.
+/// Broad groups of keycodes.
 enum KeycodeKind {
     case empty, basic, modifier, layer, media, lighting, macro, custom, system
 
@@ -17,22 +17,9 @@ enum KeycodeKind {
         default: self = .basic
         }
     }
-
-    var tint: Color? {
-        switch self {
-        case .empty, .basic: nil
-        case .modifier: .indigo
-        case .layer: .orange
-        case .media: .pink
-        case .lighting: .yellow
-        case .macro: .green
-        case .custom: .teal
-        case .system: .red
-        }
-    }
 }
 
-/// A keycap: a raised top face over a darker skirt, tinted by what the key does.
+/// A keycap: a raised top face over a darker skirt.
 struct KeyCapView: View {
     let label: String
     var kind: KeycodeKind = .basic
@@ -46,11 +33,16 @@ struct KeyCapView: View {
     var flashID: UUID?
 
     @State private var isHovered = false
+    /// The keycap's shorter side, so the skirt and corners keep their proportions at any size.
+    @State private var side: CGFloat = KeyCapView.referenceSide
+
+    /// The size the keycap's insets and radii are drawn for; other sizes scale from it.
+    private static let referenceSide: CGFloat = 50
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
-        let topShape = RoundedRectangle(cornerRadius: 5, style: .continuous)
-        let tint = isInherited ? nil : kind.tint
+        let scale = min(max(side / Self.referenceSide, 0.4), 1.4)
+        let shape = RoundedRectangle(cornerRadius: 7 * scale, style: .continuous)
+        let topShape = RoundedRectangle(cornerRadius: 5 * scale, style: .continuous)
         let lifted = isDropTarget || (isHovered && !isSelected)
 
         ZStack {
@@ -62,13 +54,10 @@ struct KeyCapView: View {
                         startPoint: .top, endPoint: .bottom
                     )
                 )
-                .overlay {
-                    if let tint { topShape.fill(tint.opacity(0.16)) }
-                }
                 .opacity(isInherited ? 0.55 : 1)
-                .padding(.horizontal, 3)
-                .padding(.top, 2)
-                .padding(.bottom, 5)
+                .padding(.horizontal, 3 * scale)
+                .padding(.top, 2 * scale)
+                .padding(.bottom, 5 * scale)
 
             Text(label)
                 .font(.system(size: fontSize, weight: .medium, design: .rounded))
@@ -77,18 +66,23 @@ struct KeyCapView: View {
                 .minimumScaleFactor(0.5)
                 .foregroundStyle(kind == .empty || isInherited ? Color.secondary : Color.primary)
                 .opacity(isInherited ? 0.7 : 1)
-                .padding(.horizontal, 5)
-                .padding(.bottom, 3)
+                .padding(.horizontal, 5 * scale)
+                .padding(.bottom, 3 * scale)
 
             if isInherited {
                 Text("▽")
                     .font(.system(size: max(7, fontSize * 0.7)))
                     .foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .padding(.top, 3)
-                    .padding(.trailing, 5)
+                    .padding(.top, 3 * scale)
+                    .padding(.trailing, 5 * scale)
                     .accessibilityHidden(true)
             }
+        }
+        .onGeometryChange(for: CGFloat.self) {
+            min($0.size.width, $0.size.height)
+        } action: {
+            side = $0
         }
         .overlay {
             if isDropTarget {
@@ -96,7 +90,7 @@ struct KeyCapView: View {
             } else {
                 shape.strokeBorder(
                     isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.3 : 0.1),
-                    lineWidth: isSelected ? 2.5 : 1)
+                    lineWidth: isSelected ? max(1.5, 2.5 * scale) : 1)
             }
         }
         .shadow(

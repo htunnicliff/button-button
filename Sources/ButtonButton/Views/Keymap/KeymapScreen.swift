@@ -29,7 +29,7 @@ struct KeymapScreen: View {
                     Spacer(minLength: 0)
                 }
 
-                KeyLegend()
+                KeyHints()
             }
             .padding(24)
         }
@@ -173,23 +173,12 @@ private struct LayoutPanel: View {
     }
 }
 
-/// Explains the keycap tints.
-private struct KeyLegend: View {
-    private let items: [(String, KeycodeKind)] = [
-        ("Modifier", .modifier), ("Layer", .layer), ("Media", .media),
-        ("Lighting", .lighting), ("Macro", .macro), ("Keyboard", .custom), ("System", .system),
-    ]
-
+/// Tips for editing the keymap.
+private struct KeyHints: View {
     var body: some View {
-        HStack(spacing: 14) {
-            ForEach(items, id: \.0) { name, kind in
-                HStack(spacing: 5) {
-                    Circle().fill(kind.tint ?? .gray).frame(width: 8, height: 8)
-                    Text(name)
-                }
-            }
-            Spacer()
+        HStack {
             Text("Faded ▽ keys fall through to the layer below · Drag keycodes onto keys · ⌘Z undoes")
+            Spacer()
         }
         .font(.caption)
         .foregroundStyle(.secondary)
