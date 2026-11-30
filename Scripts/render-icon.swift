@@ -107,6 +107,11 @@ func gradient(_ colors: [CGColor]) -> CGGradient {
 
 func gray(_ white: CGFloat, _ alpha: CGFloat = 1) -> CGColor { CGColor(gray: white, alpha: alpha) }
 
+/// Warm beige keycap plastic, from its lightest (top face) to its darkest (shaded skirt).
+func beige(_ lightness: CGFloat) -> CGColor {
+    CGColor(red: min(1, lightness * 1.04), green: lightness * 0.97, blue: lightness * 0.86, alpha: 1)
+}
+
 /// Everything the icon draws, positioned for a square of `size` pixels.
 struct Scene {
     let size: CGFloat
@@ -118,8 +123,8 @@ struct Scene {
     init(size: CGFloat) {
         self.size = size
         var camera = Camera()
-        camera.scale = Double(size) * 0.56
-        camera.origin = CGPoint(x: size / 2, y: size * 0.50)
+        camera.scale = Double(size) * 0.68
+        camera.origin = CGPoint(x: size / 2, y: size * 0.51)
         self.camera = camera
         base = roundedOutline(width: 1, depth: 1, radius: Key.baseRadius, z: 0).map(camera.project)
         top = roundedOutline(
@@ -186,7 +191,7 @@ func drawKeycap(_ context: CGContext, _ scene: Scene) {
     context.saveGState()
     context.setShadow(offset: CGSize(width: 0, height: scene.size * 0.012), blur: scene.size * 0.03, color: gray(0, 0.6))
     context.addPath(silhouette)
-    context.setFillColor(gray(0.5))
+    context.setFillColor(beige(0.5))
     context.fillPath()
     context.restoreGState()
 
@@ -195,7 +200,7 @@ func drawKeycap(_ context: CGContext, _ scene: Scene) {
     context.addPath(silhouette)
     context.clip()
     context.drawLinearGradient(
-        gradient([gray(0.84), gray(0.68), gray(0.52)]), start: CGPoint(x: 0, y: bounds.minY),
+        gradient([beige(0.86), beige(0.70), beige(0.54)]), start: CGPoint(x: 0, y: bounds.minY),
         end: CGPoint(x: 0, y: bounds.maxY), options: [])
     // The front wall faces the camera more squarely: a little darker, with its own falloff.
     let front = polygon(frontWall(scene))
@@ -203,7 +208,7 @@ func drawKeycap(_ context: CGContext, _ scene: Scene) {
     context.addPath(front)
     context.clip()
     context.drawLinearGradient(
-        gradient([gray(0.74), gray(0.55)]), start: CGPoint(x: 0, y: frontBox.minY), end: CGPoint(x: 0, y: frontBox.maxY),
+        gradient([beige(0.76), beige(0.57)]), start: CGPoint(x: 0, y: frontBox.minY), end: CGPoint(x: 0, y: frontBox.maxY),
         options: [])
     context.restoreGState()
 
@@ -236,7 +241,7 @@ func drawKeycap(_ context: CGContext, _ scene: Scene) {
     context.addPath(topPath)
     context.clip()
     context.drawLinearGradient(
-        gradient([gray(1.0), gray(0.91)]), start: CGPoint(x: topBox.minX, y: topBox.minY),
+        gradient([beige(0.97), beige(0.90)]), start: CGPoint(x: topBox.minX, y: topBox.minY),
         end: CGPoint(x: topBox.maxX, y: topBox.maxY), options: [])
     let dishCentre = scene.onTop(0, 0.05)
     context.drawRadialGradient(
@@ -244,7 +249,7 @@ func drawKeycap(_ context: CGContext, _ scene: Scene) {
         endRadius: topBox.width * 0.5, options: [])
     context.restoreGState()
     context.addPath(topPath)
-    context.setStrokeColor(gray(1, 0.9))
+    context.setStrokeColor(CGColor(red: 1, green: 0.99, blue: 0.95, alpha: 0.9))
     context.setLineWidth(scene.size * 0.004)
     context.strokePath()
 
@@ -265,7 +270,10 @@ func frontWall(_ scene: Scene) -> [CGPoint] {
 /// the face, the cut filled dark, with a shadow cast by the far wall inside the cut. The letter's counters
 /// stay part of the surface (glyph outlines use non-zero winding).
 func drawEngravedLetter(_ context: CGContext, _ scene: Scene) {
-    let font = NSFont.monospacedSystemFont(ofSize: 1000, weight: .bold)
+    // ICON_FONT (a PostScript name) tries another monospaced font; the default is the system's, SF Mono.
+    let font =
+        ProcessInfo.processInfo.environment["ICON_FONT"].flatMap { NSFont(name: $0, size: 1000) }
+        ?? NSFont.monospacedSystemFont(ofSize: 1000, weight: .bold)
     var glyph = CGGlyph()
     var character = UniChar(("B" as Character).asciiValue!)
     CTFontGetGlyphsForCharacters(font, &character, &glyph, 1)
@@ -307,13 +315,13 @@ func drawEngravedLetter(_ context: CGContext, _ scene: Scene) {
     context.saveGState()
     // The far wall, facing the viewer and the light: a mid tone filling the whole opening...
     context.addPath(mouth)
-    context.setFillColor(CGColor(red: 0.56, green: 0.56, blue: 0.62, alpha: 1))
+    context.setFillColor(CGColor(red: 0.60, green: 0.55, blue: 0.47, alpha: 1))
     context.fillPath()
     // ...with the darker floor showing where the opening and the floor overlap.
     context.addPath(mouth)
     context.clip()
     context.addPath(floor)
-    context.setFillColor(CGColor(red: 0.22, green: 0.22, blue: 0.29, alpha: 1))
+    context.setFillColor(CGColor(red: 0.27, green: 0.23, blue: 0.19, alpha: 1))
     context.fillPath()
     // A soft shadow along the cut's upper edges, cast by the surface's lip. (Shadow offsets are in device
     // space, which is y-up: a negative height moves the shadow down the screen, into the cut.)
