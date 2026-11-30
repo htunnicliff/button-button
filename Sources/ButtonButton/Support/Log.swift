@@ -1,10 +1,10 @@
 import Foundation
 import os
 
-/// Unified logging. View with Console.app (filter by subsystem "local.buttonbutton") or
-/// `log stream --predicate 'subsystem == "local.buttonbutton"' --level debug`.
+/// Unified logging. View with Console.app (filter by subsystem "io.github.htunnicliff.buttonbutton") or
+/// `log stream --predicate 'subsystem == "io.github.htunnicliff.buttonbutton"' --level debug`.
 enum Log {
-    private static let subsystem = Bundle.main.bundleIdentifier ?? "local.buttonbutton"
+    private static let subsystem = Bundle.main.bundleIdentifier ?? "io.github.htunnicliff.buttonbutton"
 
     /// USB discovery and raw reports.
     static let hid = Logger(subsystem: subsystem, category: "HID")

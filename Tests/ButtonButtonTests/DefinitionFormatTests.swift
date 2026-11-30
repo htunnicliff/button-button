@@ -107,7 +107,7 @@ struct RenameMigrationTests {
         defaults.setPersistentDomain(["layoutChoices.3434-09A0": [1], "unrelated": true], forName: oldDomain)
         defer { defaults.removePersistentDomain(forName: oldDomain) }
 
-        RenameMigration.run(defaults: defaults, oldDomain: oldDomain, applicationSupport: root)
+        RenameMigration.run(defaults: defaults, oldDomains: [oldDomain], applicationSupport: root)
 
         #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("ButtonButton/Definitions/3434-09A0.json").path))
         #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("KeyTuner").path))

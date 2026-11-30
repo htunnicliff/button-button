@@ -64,7 +64,7 @@ If macOS says access is denied, allow ButtonButton under **System Settings → P
 **Something else is wrong.** ButtonButton writes to the macOS unified log. Run this in Terminal, reproduce the problem, and include the output when you [open an issue](https://github.com/htunnicliff/button-button/issues):
 
 ```bash
-/usr/bin/log stream --predicate 'subsystem == "local.buttonbutton"' --level info
+/usr/bin/log stream --predicate 'subsystem == "io.github.htunnicliff.buttonbutton"' --level info
 ```
 
 ## Build from source
