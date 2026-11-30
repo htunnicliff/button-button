@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 @testable import KeyTuner
 
 /// An in-memory keyboard that speaks the VIA protocol, for testing KeyTuner without hardware.
@@ -33,7 +34,8 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
     var keyOverrides = [[UInt8]](repeating: [UInt8](repeating: 0, count: 10), count: 2)
     var vialSettings: [UInt16: [UInt8]] = [7: [200, 0], 22: [0], 6: [0x88, 0x13]]
 
-    private let lock = NSLock()
+    /// Serialises requests like a real keyboard's single command buffer.
+    private let lock = Mutex(())
 
     init(rows: Int = 2, cols: Int = 3, layers: Int = 2) {
         self.rows = rows
@@ -44,11 +46,11 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
     }
 
     func code(layer: Int, row: Int, col: Int) -> UInt16 {
-        lock.withLock { keymap[(layer * rows + row) * cols + col] }
+        lock.withLock { _ in keymap[(layer * rows + row) * cols + col] }
     }
 
     func transact(_ request: [UInt8], echoLength: Int) throws -> [UInt8] {
-        lock.withLock { reply(to: request) }
+        lock.withLock { _ in reply(to: request) }
     }
 
     private func reply(to request: [UInt8]) -> [UInt8] {

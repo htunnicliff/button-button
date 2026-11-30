@@ -1,20 +1,22 @@
-import XCTest
+import Foundation
+import Testing
 @testable import KeyTuner
 
-/// Whole-flow tests against a simulated keyboard.
+/// Whole-flow tests against a simulated keyboard. Serialized: they share a UserDefaults key.
 @MainActor
-final class KeyboardStoreTests: XCTestCase {
-    private var directory: URL!
-    private var library: DefinitionLibrary!
+@Suite(.serialized)
+final class KeyboardStoreTests {
+    private let directory: URL
+    private let library: DefinitionLibrary
     private let info = HIDDeviceInfo(id: 1, name: "Sim", manufacturer: "Test", vendorID: 0xFEED, productID: 0x0001)
 
-    override func setUp() async throws {
+    init() {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         library = DefinitionLibrary(directory: directory.appendingPathComponent("Definitions"))
         UserDefaults.standard.removeObject(forKey: SettingsKey.layoutChoices(keyboard: "FEED-0001"))
     }
 
-    override func tearDown() async throws {
+    deinit {
         try? FileManager.default.removeItem(at: directory)
         UserDefaults.standard.removeObject(forKey: SettingsKey.layoutChoices(keyboard: "FEED-0001"))
     }
@@ -36,27 +38,27 @@ final class KeyboardStoreTests: XCTestCase {
     }
 
     /// Waits for work started in an unstructured task (writes are fire-and-forget from the UI).
-    private func eventually(_ condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+    private func eventually(_ condition: @MainActor () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
         for _ in 0..<200 {
             if condition() { return }
             try? await Task.sleep(for: .milliseconds(10))
         }
-        XCTFail("Condition never became true", file: file, line: line)
+        Issue.record("Condition never became true", sourceLocation: sourceLocation)
     }
 
-    func testConnectReadsTheKeyboard() async throws {
+    @Test func connectReadsTheKeyboard() async throws {
         try saveDefinition(twoByThree)
         let keyboard = SimulatedKeyboard()
         let store = await connectedStore(keyboard)
-        XCTAssertTrue(store.isConnected)
-        XCTAssertEqual(store.layerCount, 2)
-        XCTAssertEqual(store.protocolVersion, 12)
-        XCTAssertEqual(store.keycode(row: 1, col: 2, layer: 1), keyboard.code(layer: 1, row: 1, col: 2))
-        XCTAssertEqual(store.definitionSource, .file)
-        XCTAssertEqual(store.encoderCount, 1, "no knob declared, but the keyboard answers one")
+        #expect(store.isConnected)
+        #expect(store.layerCount == 2)
+        #expect(store.protocolVersion == 12)
+        #expect(store.keycode(row: 1, col: 2, layer: 1) == keyboard.code(layer: 1, row: 1, col: 2))
+        #expect(store.definitionSource == .file)
+        #expect(store.encoderCount == 1, "no knob declared, but the keyboard answers one")
     }
 
-    func testAssignWritesAndUndoRestores() async throws {
+    @Test func assignWritesAndUndoRestores() async throws {
         try saveDefinition(twoByThree)
         let keyboard = SimulatedKeyboard()
         let store = await connectedStore(keyboard)
@@ -65,61 +67,61 @@ final class KeyboardStoreTests: XCTestCase {
         store.selection = .key(row: 0, col: 1)
         store.assign(0x0029, undoManager: undo)
         await eventually { keyboard.code(layer: 0, row: 0, col: 1) == 0x0029 }
-        XCTAssertEqual(store.keycode(row: 0, col: 1), 0x0029)
-        XCTAssertTrue(undo.canUndo)
+        #expect(store.keycode(row: 0, col: 1) == 0x0029)
+        #expect(undo.canUndo)
         undo.undo()
         await eventually { keyboard.code(layer: 0, row: 0, col: 1) == before }
-        XCTAssertEqual(store.keycode(row: 0, col: 1), before)
+        #expect(store.keycode(row: 0, col: 1) == before)
     }
 
-    func testLayoutOptionsLiveOnTheKeyboard() async throws {
+    @Test func layoutOptionsLiveOnTheKeyboard() async throws {
         try saveDefinition(twoByThree)
         let keyboard = SimulatedKeyboard()
         keyboard.layoutOptions = 2 // "C"
         let store = await connectedStore(keyboard)
-        XCTAssertEqual(store.layoutChoices, [2])
+        #expect(store.layoutChoices == [2])
         store.setLayoutChoice(1, forOption: 0)
         await eventually { keyboard.layoutOptions == 1 }
     }
 
-    func testLightingShowsOnlyWhatTheKeyboardAnswers() async throws {
+    @Test func lightingShowsOnlyWhatTheKeyboardAnswers() async throws {
         try saveDefinition(twoByThree) // no menus: KeyTuner probes the stock ones
         let keyboard = SimulatedKeyboard()
         let store = await connectedStore(keyboard)
-        XCTAssertEqual(Set(store.lightingControls.map(\.channel)), [3])
-        XCTAssertTrue(store.lightingControls.contains { $0.label == "Effect Speed" })
+        #expect(Set(store.lightingControls.map(\.channel)) == [3])
+        #expect(store.lightingControls.contains { $0.label == "Effect Speed" })
 
         // Effect 0 (off) hides speed and colour, as VIA's menus specify.
-        let effect = try XCTUnwrap(store.lightingControls.first { $0.identifier == "id_qmk_rgb_matrix_effect" })
+        let effect = try #require(store.lightingControls.first { $0.identifier == "id_qmk_rgb_matrix_effect" })
         store.updateLighting(effect, [0], send: true)
-        XCTAssertFalse(store.lightingControls.contains { $0.label == "Effect Speed" })
+        #expect(!(store.lightingControls.contains { $0.label == "Effect Speed" }))
         await eventually { keyboard.customValues["3.2"] == [0] && keyboard.saves.contains(3) }
     }
 
-    func testNoLightingDefinitionHidesTheSection() async throws {
+    @Test func noLightingDefinitionHidesTheSection() async throws {
         try saveDefinition(twoByThree.replacingOccurrences(of: #""matrix""#, with: #""lighting": "none", "matrix""#))
         let store = await connectedStore(SimulatedKeyboard())
-        XCTAssertFalse(store.mayHaveLighting)
-        XCTAssertTrue(store.lightingControls.isEmpty)
+        #expect(!store.mayHaveLighting)
+        #expect(store.lightingControls.isEmpty)
     }
 
-    func testMacrosRoundTrip() async throws {
+    @Test func macrosRoundTrip() async throws {
         try saveDefinition(twoByThree)
         let keyboard = SimulatedKeyboard()
         let store = await connectedStore(keyboard)
-        XCTAssertEqual(store.macros.count, 4)
+        #expect(store.macros.count == 4)
         store.macros[1] = "hi{tap Enter}"
-        XCTAssertTrue(store.hasUnsavedMacros)
+        #expect(store.hasUnsavedMacros)
         store.saveMacros()
         await eventually { !store.hasUnsavedMacros && store.macros[1] == "hi{tap Enter}" }
-        XCTAssertEqual(Array(keyboard.macroBuffer.prefix(7)), [0x00, 0x68, 0x69, 0x01, 0x01, 0x28, 0x00])
+        #expect(Array(keyboard.macroBuffer.prefix(7)) == [0x00, 0x68, 0x69, 0x01, 0x01, 0x28, 0x00])
     }
 
-    func testBackupRestores() async throws {
+    @Test func backupRestores() async throws {
         try saveDefinition(twoByThree)
         let keyboard = SimulatedKeyboard()
         let store = await connectedStore(keyboard)
-        let backup = try XCTUnwrap(store.makeBackup()).backup
+        let backup = try #require(store.makeBackup()).backup
 
         keyboard.keymap = keyboard.keymap.map { _ in 0x0000 }
         let file = directory.appendingPathComponent("backup.json")
@@ -127,43 +129,43 @@ final class KeyboardStoreTests: XCTestCase {
         try JSONEncoder().encode(backup).write(to: file)
         store.restoreBackup(from: file)
         await eventually { keyboard.code(layer: 1, row: 1, col: 2) != 0x0000 }
-        XCTAssertEqual(store.keycode(row: 1, col: 2, layer: 1), keyboard.code(layer: 1, row: 1, col: 2))
+        #expect(store.keycode(row: 1, col: 2, layer: 1) == keyboard.code(layer: 1, row: 1, col: 2))
     }
 
-    func testOlderFirmwareUsesTheSafeDialect() async throws {
+    @Test func olderFirmwareUsesTheSafeDialect() async throws {
         try saveDefinition(twoByThree)
         let keyboard = SimulatedKeyboard()
         keyboard.protocolVersion = 9
         let store = await connectedStore(keyboard)
-        XCTAssertEqual(store.keycodeDialect, .legacy)
-        XCTAssertNotNil(store.warning)
-        XCTAssertFalse(store.paletteCategories.map(\.name).contains("Macros"))
+        #expect(store.keycodeDialect == .legacy)
+        #expect(store.warning != nil)
+        #expect(!store.paletteCategories.map(\.name).contains("Macros"))
     }
 
-    func testKeychronExtrasAreDetectedByAskingTheFirmware() async throws {
+    @Test func keychronExtrasAreDetectedByAskingTheFirmware() async throws {
         try saveDefinition(twoByThree)
         let plain = await connectedStore(SimulatedKeyboard())
-        XCTAssertNil(plain.vendor, "VIA firmware without Keychron's commands has no extension")
+        #expect(plain.vendor == nil, "VIA firmware without Keychron's commands has no extension")
 
         let keyboard = SimulatedKeyboard(layers: 4)
         keyboard.keychronFirmware = "v1.1.2 2026-04-16-16:27:39"
         let store = await connectedStore(keyboard)
-        let keychron = try XCTUnwrap(store.vendor as? KeychronExtension)
-        XCTAssertEqual(keychron.details.first?.value, "v1.1.2")
-        XCTAssertTrue(keychron.capabilities.contains("Per-key RGB"))
-        XCTAssertEqual(keychron.activeBaseLayer, 2)
-        XCTAssertTrue(store.layerName(2).hasSuffix("•"))
-        XCTAssertEqual(keychron.debounceMode, 4)
+        let keychron = try #require(store.vendor as? KeychronExtension)
+        #expect((keychron.details.first?.value) == "v1.1.2")
+        #expect(keychron.capabilities.contains("Per-key RGB"))
+        #expect(keychron.activeBaseLayer == 2)
+        #expect(store.layerName(2).hasSuffix("•"))
+        #expect(keychron.debounceMode == 4)
 
         try await keychron.setDebounce(mode: 2, time: 8)
-        XCTAssertEqual(keyboard.keychronDebounce.mode, 2)
-        XCTAssertEqual(keyboard.keychronDebounce.time, 8)
+        #expect(keyboard.keychronDebounce.mode == 2)
+        #expect(keyboard.keychronDebounce.time == 8)
     }
 
-    func testPlainGridWithoutALayout() async throws {
+    @Test func plainGridWithoutALayout() async throws {
         let store = await connectedStore(SimulatedKeyboard(rows: 6, cols: 16))
-        XCTAssertNil(store.definition)
-        XCTAssertEqual(store.placedKeys.count, 6 * 16)
-        XCTAssertNotNil(store.warning)
+        #expect(store.definition == nil)
+        #expect(store.placedKeys.count == (6 * 16))
+        #expect(store.warning != nil)
     }
 }

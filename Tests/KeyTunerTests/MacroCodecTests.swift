@@ -1,69 +1,70 @@
-import XCTest
+import Foundation
+import Testing
 @testable import KeyTuner
 
-final class MacroCodecTests: XCTestCase {
-    func testPlainTextRoundTrips() throws {
+struct MacroCodecTests {
+    @Test func plainTextRoundTrips() throws {
         let text = "Hello, world!\n\tok"
-        XCTAssertEqual(MacroCodec.decode(try MacroCodec.encode(text)), text)
+        #expect(MacroCodec.decode(try MacroCodec.encode(text)) == text)
     }
 
-    func testTokensEncode() throws {
-        XCTAssertEqual(try MacroCodec.encode("{tap Enter}"), [0x01, 0x01, 0x28])
-        XCTAssertEqual(try MacroCodec.encode("{down LCmd}{up LCmd}"), [0x01, 0x02, 0xE3, 0x01, 0x03, 0xE3])
-        XCTAssertEqual(try MacroCodec.encode("{delay 100}"), [0x01, 0x04, 0x31, 0x30, 0x30, 0x7C])
-        XCTAssertEqual(try MacroCodec.encode("{tap 0x04}"), [0x01, 0x01, 0x04])
-        XCTAssertEqual(try MacroCodec.encode("{raw 01 05 0x02}"), [0x01, 0x05, 0x02])
+    @Test func tokensEncode() throws {
+        #expect((try MacroCodec.encode("{tap Enter}")) == [0x01, 0x01, 0x28])
+        #expect((try MacroCodec.encode("{down LCmd}{up LCmd}")) == [0x01, 0x02, 0xE3, 0x01, 0x03, 0xE3])
+        #expect((try MacroCodec.encode("{delay 100}")) == [0x01, 0x04, 0x31, 0x30, 0x30, 0x7C])
+        #expect((try MacroCodec.encode("{tap 0x04}")) == [0x01, 0x01, 0x04])
+        #expect((try MacroCodec.encode("{raw 01 05 0x02}")) == [0x01, 0x05, 0x02])
     }
 
-    func testLiteralBraceEscapes() throws {
-        XCTAssertEqual(try MacroCodec.encode("{{"), [0x7B])
-        XCTAssertEqual(MacroCodec.decode([0x7B]), "{{")
+    @Test func literalBraceEscapes() throws {
+        #expect((try MacroCodec.encode("{{")) == [0x7B])
+        #expect(MacroCodec.decode([0x7B]) == ("{{"))
     }
 
-    func testTokensRoundTrip() throws {
+    @Test func tokensRoundTrip() throws {
         let text = "{down LCmd}{tap Space}{up LCmd}{delay 250}term{tap Enter}"
-        XCTAssertEqual(MacroCodec.decode(try MacroCodec.encode(text)), text)
+        #expect(MacroCodec.decode(try MacroCodec.encode(text)) == text)
     }
 
-    func testRejectsBadInput() {
-        XCTAssertThrowsError(try MacroCodec.encode("{tap"))
-        XCTAssertThrowsError(try MacroCodec.encode("{tap NotAKey}"))
-        XCTAssertThrowsError(try MacroCodec.encode("{delay -1}"))
-        XCTAssertThrowsError(try MacroCodec.encode("é"))
+    @Test func rejectsBadInput() {
+        #expect(throws: (any Error).self) { try MacroCodec.encode("{tap") }
+        #expect(throws: (any Error).self) { try MacroCodec.encode("{tap NotAKey}") }
+        #expect(throws: (any Error).self) { try MacroCodec.encode("{delay -1}") }
+        #expect(throws: (any Error).self) { try MacroCodec.encode("é") }
         // Control bytes would be read back as a macro terminator or action prefix.
-        XCTAssertThrowsError(try MacroCodec.encode("\u{01}"))
+        #expect(throws: (any Error).self) { try MacroCodec.encode("\u{01}") }
     }
 
-    func testMalformedDelayStaysRaw() throws {
+    @Test func malformedDelayStaysRaw() throws {
         let bytes: [UInt8] = [0x01, 0x04, 0x41]
         let text = MacroCodec.decode(bytes)
-        XCTAssertEqual(text, "{raw 01 04}A")
-        XCTAssertEqual(try MacroCodec.encode(text), bytes)
+        #expect(text == ("{raw 01 04}A"))
+        #expect((try MacroCodec.encode(text)) == bytes)
     }
 
-    func testSplitHonoursCountAndActions() {
+    @Test func splitHonoursCountAndActions() {
         // An action whose keycode byte is 0x00-free, then a terminator, then a second macro.
         let buffer: [UInt8] = [0x61, 0x01, 0x01, 0x28, 0x00, 0x62, 0x00, 0x00, 0x00]
         let macros = MacroCodec.split(buffer, count: 3)
-        XCTAssertEqual(macros, [[0x61, 0x01, 0x01, 0x28], [0x62], []])
+        #expect(macros == [[0x61, 0x01, 0x01, 0x28], [0x62], []])
     }
 
-    func testBuildBufferPadsAndChecksSize() throws {
+    @Test func buildBufferPadsAndChecksSize() throws {
         let buffer = try MacroCodec.buildBuffer(["a", "b"], size: 8)
-        XCTAssertEqual(buffer, [0x61, 0x00, 0x62, 0x00, 0x00, 0x00, 0x00, 0x00])
-        XCTAssertThrowsError(try MacroCodec.buildBuffer(["abcdef"], size: 4))
+        #expect(buffer == [0x61, 0x00, 0x62, 0x00, 0x00, 0x00, 0x00, 0x00])
+        #expect(throws: (any Error).self) { try MacroCodec.buildBuffer(["abcdef"], size: 4) }
     }
 }
 
-final class VialMacroFormatTests: XCTestCase {
-    func testVialDelaysAreTwoBinaryBytes() throws {
-        XCTAssertEqual(try MacroCodec.encode("{delay 100}", format: .vial), [0x01, 0x04, 101, 1])
-        XCTAssertEqual(try MacroCodec.encode("{delay 600}", format: .vial), [0x01, 0x04, 91, 3])
-        XCTAssertThrowsError(try MacroCodec.encode("{delay 70000}", format: .vial))
+struct VialMacroFormatTests {
+    @Test func vialDelaysAreTwoBinaryBytes() throws {
+        #expect((try MacroCodec.encode("{delay 100}", format: .vial)) == [0x01, 0x04, 101, 1])
+        #expect((try MacroCodec.encode("{delay 600}", format: .vial)) == [0x01, 0x04, 91, 3])
+        #expect(throws: (any Error).self) { try MacroCodec.encode("{delay 70000}", format: .vial) }
         let text = "a{delay 600}b{tap Enter}"
         let bytes = try MacroCodec.encode(text, format: .vial)
-        XCTAssertEqual(MacroCodec.decode(bytes, format: .vial), text)
+        #expect(MacroCodec.decode(bytes, format: .vial) == text)
         // A delay byte of 0x00 would end the macro if split as VIA; Vial splitting keeps 4 bytes.
-        XCTAssertEqual(MacroCodec.split(bytes + [0, 0x63, 0], count: 2, format: .vial).map(\.count), [bytes.count, 1])
+        #expect(MacroCodec.split(bytes + [0, 0x63, 0], count: 2, format: .vial).map(\.count) == [bytes.count, 1])
     }
 }

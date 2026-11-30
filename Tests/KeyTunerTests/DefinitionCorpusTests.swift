@@ -1,4 +1,5 @@
-import XCTest
+import Foundation
+import Testing
 @testable import KeyTuner
 
 /// Parses every keyboard definition VIA publishes, to find layouts KeyTuner can't read.
@@ -9,11 +10,14 @@ import XCTest
 ///
 /// Set KEYTUNER_VIA_KEYBOARDS to a local checkout of github.com/the-via/keyboards to also parse the
 /// source (KLE) definitions in its v3 folder. Nothing from either source is stored in this repository.
-final class DefinitionCorpusTests: XCTestCase {
-    private let environment = ProcessInfo.processInfo.environment
+struct DefinitionCorpusTests {
+    private static let environment = ProcessInfo.processInfo.environment
+    private static let corpusEnabled = environment["KEYTUNER_CORPUS"] == "1"
+    private static let keyboardsCheckout = environment["KEYTUNER_VIA_KEYBOARDS"]
+    private var environment: [String: String] { Self.environment }
 
-    func testHostedLibraryDefinitionsParse() async throws {
-        try XCTSkipUnless(environment["KEYTUNER_CORPUS"] == "1", "Set KEYTUNER_CORPUS=1 to run the corpus test")
+    @Test(.enabled(if: corpusEnabled, "Set KEYTUNER_CORPUS=1 to run the corpus test"))
+    func hostedLibraryDefinitionsParse() async throws {
         let cache = FileManager.default.temporaryDirectory.appendingPathComponent("KeyTunerCorpus", isDirectory: true)
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
 
@@ -67,30 +71,30 @@ final class DefinitionCorpusTests: XCTestCase {
         print("Corpus: parsed \(parsed) of \(targets.count) hosted definitions; \(failures.count) problems")
         failures.prefix(40).forEach { print("  ✗ \($0)") }
         // Allow a sliver of broken upstream files, but nothing systematic.
-        XCTAssertLessThan(Double(failures.count) / Double(max(targets.count, 1)), 0.01)
+        #expect(Double(failures.count) / Double(max(targets.count, 1)) < 0.01)
     }
 
-    func testLibraryLookup() async throws {
-        try XCTSkipUnless(environment["KEYTUNER_CORPUS"] == "1", "Set KEYTUNER_CORPUS=1 to run the corpus test")
+    @Test(.enabled(if: corpusEnabled, "Set KEYTUNER_CORPUS=1 to run the corpus test"))
+    func libraryLookup() async throws {
         let index = try await VIALibrary.supportedKeyboards()
-        let known = try XCTUnwrap(index.v3.first)
+        let known = try #require(index.v3.first)
         let data = try await VIALibrary.definition(vendorID: known >> 16, productID: known & 0xFFFF)
-        XCTAssertNoThrow(try KeyboardDefinition.parse(data))
+        #expect(throws: Never.self) { try KeyboardDefinition.parse(data) }
 
         // Keychron hosts the V10 Max's JSON itself, so VIA's library doesn't have it.
         do {
             _ = try await VIALibrary.definition(vendorID: 0x3434, productID: 0x09A0)
-            XCTFail("expected notInLibrary")
+            Issue.record("expected notInLibrary")
         } catch VIALibrary.LibraryError.notInLibrary {}
     }
 
-    func testSourceDefinitionsParse() throws {
-        guard let root = environment["KEYTUNER_VIA_KEYBOARDS"] else {
-            throw XCTSkip("Set KEYTUNER_VIA_KEYBOARDS to a checkout of the-via/keyboards")
-        }
+    @Test(.enabled(if: keyboardsCheckout != nil, "Set KEYTUNER_VIA_KEYBOARDS to a checkout of the-via/keyboards"))
+    func sourceDefinitionsParse() throws {
+        let root = try #require(Self.keyboardsCheckout)
         let folder = URL(fileURLWithPath: root).appendingPathComponent("v3")
         guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) else {
-            return XCTFail("No v3 folder at \(folder.path)")
+            Issue.record("No v3 folder at \(folder.path)")
+            return
         }
         var total = 0
         var failures: [String] = []
@@ -135,8 +139,8 @@ final class DefinitionCorpusTests: XCTestCase {
         mismatches.prefix(20).forEach { print("  ≠ \($0)") }
         unreadMenus.prefix(20).forEach { print("  ? menus: \($0)") }
         failures.prefix(40).forEach { print("  ✗ \($0)") }
-        XCTAssertLessThan(Double(failures.count) / Double(max(total, 1)), 0.01)
-        XCTAssertLessThan(Double(mismatches.count) / Double(max(compared, 1)), 0.01)
+        #expect(Double(failures.count) / Double(max(total, 1)) < 0.01)
+        #expect(Double(mismatches.count) / Double(max(compared, 1)) < 0.01)
     }
 
     /// What gets drawn for each layout choice: every key's matrix position, size and centre, rounded and
