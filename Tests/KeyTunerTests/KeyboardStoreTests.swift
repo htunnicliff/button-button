@@ -11,12 +11,12 @@ final class KeyboardStoreTests: XCTestCase {
     override func setUp() async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         library = DefinitionLibrary(directory: directory.appendingPathComponent("Definitions"))
-        UserDefaults.standard.removeObject(forKey: "layoutChoices.FEED-0001")
+        UserDefaults.standard.removeObject(forKey: SettingsKey.layoutChoices(keyboard: "FEED-0001"))
     }
 
     override func tearDown() async throws {
         try? FileManager.default.removeItem(at: directory)
-        UserDefaults.standard.removeObject(forKey: "layoutChoices.FEED-0001")
+        UserDefaults.standard.removeObject(forKey: SettingsKey.layoutChoices(keyboard: "FEED-0001"))
     }
 
     private func saveDefinition(_ json: String) throws {

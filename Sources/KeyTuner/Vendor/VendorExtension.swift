@@ -25,7 +25,10 @@ protocol VendorExtension: AnyObject {
 enum VendorExtensions {
     /// Every known extension, in the order they are tried.
     static func detect(client: VIAClient, store: KeyboardStore) async -> (any VendorExtension)? {
-        if let keychron = await KeychronExtension.detect(client: client, store: store) { return keychron }
+        if let keychron = await KeychronExtension.detect(client: client, store: store) {
+            Log.extensions.info("Keychron extensions detected")
+            return keychron
+        }
         return nil
     }
 }

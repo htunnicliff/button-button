@@ -1,5 +1,6 @@
 import Foundation
 import IOKit.hid
+import Synchronization
 
 
 /// A VIA-capable HID interface (raw HID usage page 0xFF60, usage 0x61).
@@ -49,9 +50,13 @@ final class HIDDeviceHandle: @unchecked Sendable {
     static let inputBufferSize = 64
     var bufferSize: Int { Self.inputBufferSize }
 
-    private let lock = NSLock()
-    private var waiting: DispatchSemaphore?
-    private var response: [UInt8]?
+    /// The request waiting for a reply (signalled when one arrives) and the latest reply.
+    private struct Pending {
+        var waiting: DispatchSemaphore?
+        var response: [UInt8]?
+    }
+
+    private let pending = Mutex(Pending())
 
     init(device: IOHIDDevice, info: HIDDeviceInfo) {
         self.device = device
@@ -70,10 +75,10 @@ final class HIDDeviceHandle: @unchecked Sendable {
         if padded.count < HIDDeviceHandle.reportSize {
             padded += [UInt8](repeating: 0, count: HIDDeviceHandle.reportSize - padded.count)
         }
-        lock.lock()
-        let semaphore = waiting
-        if semaphore != nil { response = padded }
-        lock.unlock()
+        let semaphore = pending.withLock { state -> DispatchSemaphore? in
+            if state.waiting != nil { state.response = padded }
+            return state.waiting
+        }
         semaphore?.signal()
     }
 
@@ -91,28 +96,27 @@ final class HIDDeviceHandle: @unchecked Sendable {
         let echo = min(max(echoLength, 0), request.count, HIDDeviceHandle.reportSize)
         let semaphore = DispatchSemaphore(value: 0)
 
-        lock.lock()
-        waiting = semaphore
-        response = nil
-        lock.unlock()
-        defer {
-            lock.lock()
-            waiting = nil
-            lock.unlock()
-        }
+        pending.withLock { $0 = Pending(waiting: semaphore, response: nil) }
+        defer { pending.withLock { $0.waiting = nil } }
 
         let result: IOReturn = packet.withUnsafeBufferPointer { pointer in
             IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, 0, pointer.baseAddress!, pointer.count)
         }
-        guard result == kIOReturnSuccess else { throw HIDError.writeFailed(result) }
+        guard result == kIOReturnSuccess else {
+            Log.hid.error("Write of command \(String(format: "0x%02X", command), privacy: .public) failed: \(String(format: "0x%08X", result), privacy: .public)")
+            throw HIDError.writeFailed(result)
+        }
 
         let deadline = DispatchTime.now() + timeout
         while true {
-            if semaphore.wait(timeout: deadline) == .timedOut { throw HIDError.timeout }
-            lock.lock()
-            let reply = response
-            response = nil
-            lock.unlock()
+            if semaphore.wait(timeout: deadline) == .timedOut {
+                Log.hid.error("No reply to command \(String(format: "0x%02X", command), privacy: .public) within \(timeout, privacy: .public)s")
+                throw HIDError.timeout
+            }
+            let reply = pending.withLock { state -> [UInt8]? in
+                defer { state.response = nil }
+                return state.response
+            }
             guard let reply else { continue }
             if echo == 0 || reply[..<echo].elementsEqual(packet[..<echo]) { return reply }
             if reply[0] == 0xFF { throw HIDError.unhandled(command) }

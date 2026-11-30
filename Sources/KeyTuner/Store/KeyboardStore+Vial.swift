@@ -10,10 +10,12 @@ extension KeyboardStore {
         do {
             let data = try await vialClient.definition()
             let parsed = try KeyboardDefinition.parse(data)
+            Log.layouts.info("Read \(parsed.name, privacy: .public) from Vial firmware (\(data.count, privacy: .public) bytes)")
             try? definitionLibrary.save(data, vendorID: device.vendorID, productID: device.productID)
             definitionLibrary.setSource(DefinitionSource.firmware.tag, vendorID: device.vendorID, productID: device.productID)
             applyDefinition(parsed, source: .firmware)
         } catch {
+            Log.layouts.error("Vial layout read failed: \(error.localizedDescription, privacy: .public)")
             showToast("Couldn't read the layout stored in the keyboard", systemImage: "exclamationmark.triangle.fill")
         }
     }
@@ -68,6 +70,7 @@ extension KeyboardStore {
             while isUnlockSheetPresented, !Task.isCancelled {
                 let poll = try await vialClient.pollUnlock()
                 if poll.unlocked {
+                    Log.extensions.info("Vial keyboard unlocked")
                     vial?.unlock?.unlocked = true
                     unlockProgress = nil
                     isUnlockSheetPresented = false

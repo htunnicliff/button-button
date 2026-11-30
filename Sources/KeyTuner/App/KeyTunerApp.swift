@@ -36,7 +36,7 @@ struct KeyTunerApp: App {
 }
 
 private struct SettingsView: View {
-    @AppStorage(KeyboardStore.downloadLayoutsKey) private var downloadLayouts = true
+    @AppStorage(SettingsKey.downloadLayoutsFromVIA) private var downloadLayouts = true
 
     var body: some View {
         Form {

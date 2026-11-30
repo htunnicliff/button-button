@@ -378,7 +378,10 @@ final class KeyboardStore {
         userDisconnected = false
 
         let vialVersion = await VialClient(client: client).protocolVersion()
-        if let vialVersion { vial = VialState(protocolVersion: vialVersion) }
+        if let vialVersion {
+            vial = VialState(protocolVersion: vialVersion)
+            Log.extensions.info("Vial firmware detected (protocol \(vialVersion, privacy: .public))")
+        }
 
         loadStoredDefinition(for: info)
         if definition == nil, vialVersion != nil {
@@ -388,6 +391,7 @@ final class KeyboardStore {
             await lookUpDefinitionInVIALibrary()
         }
 
+        Log.keyboard.info("Connecting to \(info.displayName, privacy: .public) (\(info.vidPid, privacy: .public))")
         let succeeded = await perform("Reading \(info.name)…") {
             self.protocolVersion = try await client.protocolVersion()
             self.layerCount = try await client.layerCount()
@@ -400,7 +404,11 @@ final class KeyboardStore {
             await self.readMacros()
             await self.readVial()
         }
+        if succeeded {
+            Log.keyboard.info("Connected: VIA protocol \(self.protocolVersion ?? 0, privacy: .public), \(self.layerCount, privacy: .public) layers, \(self.rows, privacy: .public)×\(self.cols, privacy: .public) matrix, layout \(self.definition?.name ?? "none", privacy: .public)")
+        }
         if !succeeded {
+            Log.keyboard.error("Couldn't read \(info.displayName, privacy: .public)")
             // Leave the half-read keyboard so the UI doesn't show an empty, "connected" board.
             disconnect()
             status = "Couldn't read \(info.name)"
@@ -445,6 +453,7 @@ final class KeyboardStore {
             status = "Ready"
             return true
         } catch {
+            Log.keyboard.error("\(message, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
             status = "Something went wrong"
             errorMessage = error.localizedDescription
             return false
@@ -700,13 +709,13 @@ final class KeyboardStore {
             return
         }
         let source = DefinitionSource(tag: library.source(vendorID: device.vendorID, productID: device.productID))
+        Log.layouts.info("Using saved layout \(parsed.name, privacy: .public) for \(device.vidPid, privacy: .public)")
         apply(parsed, source: source)
     }
 
     /// Whether to look up unknown keyboards in VIA's library (Settings ▸ Download layouts from VIA).
-    static let downloadLayoutsKey = "downloadLayoutsFromVIA"
     private var downloadsLayouts: Bool {
-        UserDefaults.standard.object(forKey: Self.downloadLayoutsKey) as? Bool ?? true
+        UserDefaults.standard.object(forKey: SettingsKey.downloadLayoutsFromVIA) as? Bool ?? true
     }
 
     private(set) var isLookingUpLayout = false
@@ -722,6 +731,7 @@ final class KeyboardStore {
         do {
             let data = try await VIALibrary.definition(vendorID: device.vendorID, productID: device.productID)
             let parsed = try KeyboardDefinition.parse(data)
+            Log.layouts.info("Downloaded \(parsed.name, privacy: .public) from VIA's library")
             try library.save(data, vendorID: device.vendorID, productID: device.productID)
             library.setSource(DefinitionSource.viaLibrary.tag, vendorID: device.vendorID, productID: device.productID)
             guard connected?.id == device.id else { return false }
@@ -731,6 +741,7 @@ final class KeyboardStore {
             return true
         } catch {
             status = previousStatus
+            Log.layouts.info("VIA library lookup for \(device.vidPid, privacy: .public): \(error.localizedDescription, privacy: .public)")
             if userInitiated { errorMessage = error.localizedDescription }
             return false
         }
@@ -788,7 +799,7 @@ final class KeyboardStore {
     // MARK: - Layout options
 
     private var layoutChoicesKey: String? {
-        connected.map { "layoutChoices." + DefinitionLibrary.key(vendorID: $0.vendorID, productID: $0.productID) }
+        connected.map { SettingsKey.layoutChoices(keyboard: DefinitionLibrary.key(vendorID: $0.vendorID, productID: $0.productID)) }
     }
 
     private func savedLayoutChoices(for definition: KeyboardDefinition) -> [Int]? {

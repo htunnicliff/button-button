@@ -1,6 +1,7 @@
 import Foundation
 import IOKit
 import IOKit.hid
+import Synchronization
 
 /// Watches for VIA raw-HID interfaces on a dedicated run-loop thread.
 final class HIDManager: @unchecked Sendable {
@@ -11,8 +12,7 @@ final class HIDManager: @unchecked Sendable {
 
     private var manager: IOHIDManager?
     private var thread: Thread?
-    private let lock = NSLock()
-    private var handles: [UInt64: HIDDeviceHandle] = [:]
+    private let handles = Mutex<[UInt64: HIDDeviceHandle]>([:])
 
     func start() {
         guard thread == nil else { return }
@@ -45,6 +45,7 @@ final class HIDManager: @unchecked Sendable {
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetCurrent(), CFRunLoopMode.defaultMode.rawValue)
         let status = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
         if status != kIOReturnSuccess {
+            Log.hid.error("IOHIDManagerOpen failed: \(String(format: "0x%08X", status), privacy: .public)")
             let message = String(format: "macOS didn't allow access to HID devices (0x%08X). Open System Settings → Privacy & Security → Input Monitoring, allow KeyTuner (or Terminal, if you started it with swift run), then relaunch.", status)
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated { self?.onError?(message) }
@@ -55,6 +56,7 @@ final class HIDManager: @unchecked Sendable {
 
     private func deviceAdded(_ device: IOHIDDevice) {
         let info = HIDManager.info(for: device)
+        Log.hid.info("VIA interface added: \(info.displayName, privacy: .public) (\(info.vidPid, privacy: .public))")
         let handle = HIDDeviceHandle(device: device, info: info)
         IOHIDDeviceRegisterInputReportCallback(
             device,
@@ -68,19 +70,20 @@ final class HIDManager: @unchecked Sendable {
             },
             Unmanaged.passUnretained(handle).toOpaque()
         )
-        lock.lock()
-        handles[info.id] = handle
-        let list = Array(handles.values)
-        lock.unlock()
+        let list = handles.withLock { handles in
+            handles[info.id] = handle
+            return Array(handles.values)
+        }
         publish(list)
     }
 
     private func deviceRemoved(_ device: IOHIDDevice) {
-        let id = HIDManager.info(for: device).id
-        lock.lock()
-        let removed = handles.removeValue(forKey: id)
-        let list = Array(handles.values)
-        lock.unlock()
+        let info = HIDManager.info(for: device)
+        let id = info.id
+        Log.hid.info("VIA interface removed: \(info.displayName, privacy: .public) (\(info.vidPid, privacy: .public))")
+        let (removed, list) = handles.withLock { handles in
+            (handles.removeValue(forKey: id), Array(handles.values))
+        }
         if let removed {
             IOHIDDeviceRegisterInputReportCallback(removed.device, removed.buffer, removed.bufferSize, nil, nil)
         }

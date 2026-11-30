@@ -1,0 +1,22 @@
+#!/bin/bash
+# Notarizes and staples KeyTuner.app so other Macs open it without a warning.
+#
+# One-time setup: store App Store Connect credentials in the keychain, e.g.
+#   xcrun notarytool store-credentials KeyTuner --apple-id <you> --team-id <TEAMID>
+# Then: CODESIGN_IDENTITY="Developer ID Application: …" Scripts/make-app.sh && Scripts/notarize.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+PROFILE="${NOTARY_PROFILE:-KeyTuner}"
+APP="KeyTuner.app"
+ZIP="$(mktemp -d)/KeyTuner.zip"
+
+if ! codesign --display --verbose=2 "$APP" 2>&1 | grep -q "flags=.*runtime"; then
+    echo "KeyTuner.app isn't signed with the Hardened Runtime. Build it with CODESIGN_IDENTITY set first." >&2
+    exit 1
+fi
+
+ditto -c -k --keepParent "$APP" "$ZIP"
+xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait
+xcrun stapler staple "$APP"
+spctl --assess --type execute --verbose "$APP"
