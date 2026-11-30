@@ -266,13 +266,15 @@ func frontWall(_ scene: Scene) -> [CGPoint] {
     return baseFront.sorted { $0.x < $1.x } + topFront.sorted { $0.x > $1.x }
 }
 
-/// A "B" in the system monospaced font (SF Mono), cut into the top face: the glyph outline projected onto
+/// A "B" in Courier New Bold (a monospaced font that ships with macOS), cut into the top face: the glyph outline projected onto
 /// the face, the cut filled dark, with a shadow cast by the far wall inside the cut. The letter's counters
 /// stay part of the surface (glyph outlines use non-zero winding).
 func drawEngravedLetter(_ context: CGContext, _ scene: Scene) {
-    // ICON_FONT (a PostScript name) tries another monospaced font; the default is the system's, SF Mono.
+    // ICON_FONT (a PostScript name) tries another font; the default is Courier New Bold, falling back to
+    // the system's monospaced font if it's missing.
     let font =
         ProcessInfo.processInfo.environment["ICON_FONT"].flatMap { NSFont(name: $0, size: 1000) }
+        ?? NSFont(name: "CourierNewPS-BoldMT", size: 1000)
         ?? NSFont.monospacedSystemFont(ofSize: 1000, weight: .bold)
     var glyph = CGGlyph()
     var character = UniChar(("B" as Character).asciiValue!)
