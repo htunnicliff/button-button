@@ -29,8 +29,10 @@ struct TapDanceScreen: View {
     }
 
     private func summary(_ entry: VialTapDance) -> String {
-        entry.isEmpty ? "Empty" : [entry.onTap, entry.onHold, entry.onDoubleTap, entry.onTapHold]
-            .filter { $0 != 0 }.map { store.label(for: $0).replacingOccurrences(of: "\n", with: " ") }.joined(separator: " · ")
+        entry.isEmpty
+            ? "Empty"
+            : [entry.onTap, entry.onHold, entry.onDoubleTap, entry.onTapHold]
+                .filter { $0 != 0 }.map { store.label(for: $0).replacingOccurrences(of: "\n", with: " ") }.joined(separator: " · ")
     }
 }
 
@@ -43,8 +45,9 @@ private struct TapDanceEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Header(title: "Tap Dance TD\(index)",
-                       detail: "Assign TD\(index) to a key on the Keymap (Tap Dance category), then decide what each kind of press does.")
+                Header(
+                    title: "Tap Dance TD\(index)",
+                    detail: "Assign TD\(index) to a key on the Keymap (Tap Dance category), then decide what each kind of press does.")
                 HStack(spacing: 18) {
                     KeycodeSlot(title: "Tap", code: $entry.onTap)
                     KeycodeSlot(title: "Hold", code: $entry.onHold)
@@ -53,8 +56,9 @@ private struct TapDanceEditor: View {
                 }
                 LabeledContent("Tapping term") {
                     HStack {
-                        Slider(value: Binding(get: { Double(entry.tappingTerm) }, set: { entry.tappingTerm = UInt16($0) }),
-                               in: 50...1000, step: 10)
+                        Slider(
+                            value: Binding(get: { Double(entry.tappingTerm) }, set: { entry.tappingTerm = UInt16($0) }),
+                            in: 50...1000, step: 10)
                         Text("\(entry.tappingTerm) ms").monospacedDigit().foregroundStyle(.secondary).frame(width: 64, alignment: .trailing)
                     }
                     .frame(maxWidth: 360)
@@ -80,7 +84,8 @@ struct CombosScreen: View {
         let combos = store.vial?.combos ?? []
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Header(title: "Combos", detail: "Press the keys on the left together to send the key on the right. Unused slots stay empty.")
+                Header(
+                    title: "Combos", detail: "Press the keys on the left together to send the key on the right. Unused slots stay empty.")
                 ForEach(combos.indices, id: \.self) { index in
                     ComboRow(index: index, original: combos[index])
                 }
@@ -134,11 +139,15 @@ struct KeyOverridesScreen: View {
             List(selection: $selected) {
                 ForEach(entries.indices, id: \.self) { index in
                     let entry = entries[index]
-                    EntryRow(title: "\(index + 1)",
-                             summary: entry.isEmpty ? "Empty"
-                                : "\(store.label(for: entry.trigger)) → \(store.label(for: entry.replacement))".replacingOccurrences(of: "\n", with: " "),
-                             isEmpty: entry.isEmpty || !entry.isEnabled)
-                        .tag(index)
+                    EntryRow(
+                        title: "\(index + 1)",
+                        summary: entry.isEmpty
+                            ? "Empty"
+                            : "\(store.label(for: entry.trigger)) → \(store.label(for: entry.replacement))".replacingOccurrences(
+                                of: "\n", with: " "),
+                        isEmpty: entry.isEmpty || !entry.isEnabled
+                    )
+                    .tag(index)
                 }
             }
             .listStyle(.inset)
@@ -164,8 +173,9 @@ private struct KeyOverrideEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Header(title: "Key Override \(index + 1)",
-                       detail: "When the trigger key is pressed with the trigger modifiers held, send the replacement instead.")
+                Header(
+                    title: "Key Override \(index + 1)",
+                    detail: "When the trigger key is pressed with the trigger modifiers held, send the replacement instead.")
                 Toggle("Enabled", isOn: $entry.isEnabled)
                     .toggleStyle(.switch)
 
@@ -209,10 +219,12 @@ private struct KeyOverrideEditor: View {
     }
 
     private func optionToggle(_ title: String, _ bit: UInt8) -> some View {
-        Toggle(title, isOn: Binding(
-            get: { entry.options & bit != 0 },
-            set: { entry.options = $0 ? entry.options | bit : entry.options & ~bit }
-        ))
+        Toggle(
+            title,
+            isOn: Binding(
+                get: { entry.options & bit != 0 },
+                set: { entry.options = $0 ? entry.options | bit : entry.options & ~bit }
+            ))
     }
 }
 
@@ -302,10 +314,13 @@ private struct SettingRow: View {
         Group {
             switch setting.kind {
             case .toggle:
-                Toggle(setting.label, isOn: Binding(
-                    get: { stored != 0 },
-                    set: { on in Task { await store.saveSetting(setting, value: on ? 1 : 0) } }
-                ))
+                Toggle(
+                    setting.label,
+                    isOn: Binding(
+                        get: { stored != 0 },
+                        set: { on in Task { await store.saveSetting(setting, value: on ? 1 : 0) } }
+                    )
+                )
                 .toggleStyle(.switch)
             case .milliseconds(let range), .count(let range):
                 LabeledContent(setting.label) {

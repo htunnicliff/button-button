@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import KeyTuner
 
 /// Parses every keyboard definition VIA publishes, to find layouts KeyTuner can't read.
@@ -69,7 +70,7 @@ struct DefinitionCorpusTests {
         }
 
         print("Corpus: parsed \(parsed) of \(targets.count) hosted definitions; \(failures.count) problems")
-        failures.prefix(40).forEach { print("  ✗ \($0)") }
+        for item in failures.prefix(40) { print("  ✗ \(item)") }
         // Allow a sliver of broken upstream files, but nothing systematic.
         #expect(Double(failures.count) / Double(max(targets.count, 1)) < 0.01)
     }
@@ -117,15 +118,19 @@ struct DefinitionCorpusTests {
                     let id = VIALibrary.vendorProductID(vendorID: vendor, productID: product)
                     let compiledFile = cache.appendingPathComponent("v3-\(id).json")
                     if let compiledData = try? Data(contentsOf: compiledFile),
-                       let compiled = try? KeyboardDefinition.parse(compiledData) {
+                        let compiled = try? KeyboardDefinition.parse(compiledData)
+                    {
                         compared += 1
-                        let ours = Self.signature(definition), theirs = Self.signature(compiled)
+                        let ours = Self.signature(definition)
+                        let theirs = Self.signature(compiled)
                         if ours != theirs {
                             mismatches.append("\(file.lastPathComponent) (\(definition.name))")
                             if mismatches.count <= 4 {
                                 let onlyOurs = Set(ours).subtracting(theirs).sorted().prefix(4)
                                 let onlyTheirs = Set(theirs).subtracting(ours).sorted().prefix(4)
-                                print("  \(file.lastPathComponent) ours-only: \(Array(onlyOurs))\n    via-only: \(Array(onlyTheirs)) counts \(ours.count)/\(theirs.count)")
+                                print(
+                                    "  \(file.lastPathComponent) ours-only: \(Array(onlyOurs))\n    via-only: \(Array(onlyTheirs)) counts \(ours.count)/\(theirs.count)"
+                                )
                             }
                         }
                     }
@@ -136,9 +141,9 @@ struct DefinitionCorpusTests {
         }
         print("Corpus: parsed \(total - failures.count) of \(total) source definitions; menus unread in \(unreadMenus.count)")
         print("Corpus: key positions differ from VIA's own parse in \(mismatches.count) of \(compared) keyboards")
-        mismatches.prefix(20).forEach { print("  ≠ \($0)") }
-        unreadMenus.prefix(20).forEach { print("  ? menus: \($0)") }
-        failures.prefix(40).forEach { print("  ✗ \($0)") }
+        for item in mismatches.prefix(20) { print("  ≠ \(item)") }
+        for item in unreadMenus.prefix(20) { print("  ? menus: \(item)") }
+        for item in failures.prefix(40) { print("  ✗ \(item)") }
         #expect(Double(failures.count) / Double(max(total, 1)) < 0.01)
         #expect(Double(mismatches.count) / Double(max(compared, 1)) < 0.01)
     }
@@ -163,8 +168,9 @@ struct DefinitionCorpusTests {
         let minY = base.map { $0.cy - $0.h / 2 }.min() ?? 0
         return variants.enumerated().flatMap { index, choices in
             definition.placedKeys(choices: choices).map { key in
-                String(format: "v%d %d,%d %.2f %.2f %.2f %.2f %.0f", index, key.row, key.col,
-                       snap(key.cx - minX), snap(key.cy - minY), key.w, key.h, key.r)
+                String(
+                    format: "v%d %d,%d %.2f %.2f %.2f %.2f %.0f", index, key.row, key.col,
+                    snap(key.cx - minX), snap(key.cy - minY), key.w, key.h, key.r)
             }
         }.sorted()
     }

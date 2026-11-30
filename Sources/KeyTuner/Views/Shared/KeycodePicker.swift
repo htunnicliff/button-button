@@ -15,7 +15,8 @@ struct KeycodePicker: View {
     var body: some View {
         let categories = store.paletteCategories
         let query = search.trimmingCharacters(in: .whitespaces)
-        let shown: [KeycodeCategory] = query.isEmpty
+        let shown: [KeycodeCategory] =
+            query.isEmpty
             ? categories.filter { $0.name == categoryName }.ifEmpty(categories.prefix(1).map { $0 })
             : categories.compactMap { category in
                 let matches = category.entries.filter {
@@ -105,17 +106,21 @@ struct KeycodeSlot: View {
             Button {
                 isPicking = true
             } label: {
-                KeyCapView(label: code == 0 ? "—" : store.label(for: code),
-                           kind: code == 0 ? .empty : KeycodeKind(code),
-                           isSelected: isPicking, fontSize: 12, isDropTarget: isTargeted)
-                    .frame(width: 64, height: 56)
+                KeyCapView(
+                    label: code == 0 ? "—" : store.label(for: code),
+                    kind: code == 0 ? .empty : KeycodeKind(code),
+                    isSelected: isPicking, fontSize: 12, isDropTarget: isTargeted
+                )
+                .frame(width: 64, height: 56)
             }
             .buttonStyle(.plain)
             .dropDestination(for: KeycodeDrag.self) { items, _ in
                 guard let dropped = items.first?.code else { return false }
                 code = dropped
                 return true
-            } isTargeted: { isTargeted = $0 }
+            } isTargeted: {
+                isTargeted = $0
+            }
             .popover(isPresented: $isPicking, arrowEdge: .bottom) {
                 VStack(spacing: 0) {
                     KeycodePicker(current: code) { picked in

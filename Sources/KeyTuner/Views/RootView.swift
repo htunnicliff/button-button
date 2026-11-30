@@ -65,8 +65,9 @@ struct RootView: View {
                         if let vendor = store.vendor, vendor.hasSettings {
                             vendor.settingsView()
                         } else {
-                            ContentUnavailableView("No Keyboard Settings", systemImage: "gearshape",
-                                                   description: Text("This keyboard's firmware has no extra settings KeyTuner knows about."))
+                            ContentUnavailableView(
+                                "No Keyboard Settings", systemImage: "gearshape",
+                                description: Text("This keyboard's firmware has no extra settings KeyTuner knows about."))
                         }
                     case .tapDance: TapDanceScreen()
                     case .combos: CombosScreen()
@@ -102,9 +103,11 @@ struct RootView: View {
             case nil: break
             }
         }
-        .fileDialogMessage(store.fileDialog == .importBackup
-                           ? "Choose a keymap backup exported by KeyTuner."
-                           : "Choose the VIA JSON for your keyboard. Keyboard makers usually publish one on their website.")
+        .fileDialogMessage(
+            store.fileDialog == .importBackup
+                ? "Choose a keymap backup exported by KeyTuner."
+                : "Choose the VIA JSON for your keyboard. Keyboard makers usually publish one on their website."
+        )
         .fileExporter(
             isPresented: $store.isExportingBackup,
             document: store.makeBackup(),

@@ -27,7 +27,8 @@ enum MacroRecorder {
 
         // Printable characters are typed as text (Shift is already applied to them).
         if let characters = key.characters, characters.count == 1,
-           let ascii = characters.first?.asciiValue, (0x20...0x7E).contains(ascii) {
+            let ascii = characters.first?.asciiValue, (0x20...0x7E).contains(ascii)
+        {
             let typed = key.modifiers.contains(.shift) ? shifted(characters) : characters
             return typed == "{" ? "{{" : typed
         }

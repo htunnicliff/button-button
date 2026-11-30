@@ -92,8 +92,10 @@ struct KeycodeBuilder: View {
 
     private var modifierSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionTitle(composition.behavior == .combo ? "Hold with"
-                         : composition.behavior == .oneShot ? "Modifiers for the next key" : "Modifiers when held")
+            sectionTitle(
+                composition.behavior == .combo
+                    ? "Hold with"
+                    : composition.behavior == .oneShot ? "Modifiers for the next key" : "Modifiers when held")
             HStack(spacing: 6) {
                 ForEach(ModifierSet.all, id: \.1) { flag, symbol, name in
                     ModifierChip(symbol: symbol, name: name, isOn: composition.modifiers.contains(flag)) {
@@ -105,12 +107,15 @@ struct KeycodeBuilder: View {
                     }
                 }
             }
-            Picker("Side", selection: Binding(
-                get: { composition.modifiers.contains(.right) },
-                set: { right in
-                    if right { composition.modifiers.insert(.right) } else { composition.modifiers.remove(.right) }
-                }
-            )) {
+            Picker(
+                "Side",
+                selection: Binding(
+                    get: { composition.modifiers.contains(.right) },
+                    set: { right in
+                        if right { composition.modifiers.insert(.right) } else { composition.modifiers.remove(.right) }
+                    }
+                )
+            ) {
                 Text("Left-hand keys").tag(false)
                 Text("Right-hand keys").tag(true)
             }
@@ -136,10 +141,12 @@ struct KeycodeBuilder: View {
         let needsKey = composition.behavior != .oneShot && composition.behavior != .layerMod
         let code = keyTextIsValid || !needsKey ? composition.keycode : nil
         return HStack(spacing: 14) {
-            KeyCapView(label: code.map { store.label(for: $0) } ?? "?",
-                       kind: code.map(KeycodeKind.init) ?? .empty,
-                       fontSize: 13)
-                .frame(width: 76, height: 64)
+            KeyCapView(
+                label: code.map { store.label(for: $0) } ?? "?",
+                kind: code.map(KeycodeKind.init) ?? .empty,
+                fontSize: 13
+            )
+            .frame(width: 76, height: 64)
             VStack(alignment: .leading, spacing: 4) {
                 Text(code.map(summary) ?? "Pick at least one modifier")
                     .font(.callout)

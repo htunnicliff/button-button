@@ -1,9 +1,10 @@
 import Foundation
 import Testing
+
 @testable import KeyTuner
 
 struct LightingEffectTests {
-static let expected: [(String, LightingEffect)] = [
+    static let expected: [(String, LightingEffect)] = [
         ("None", .off), ("All Off", .off),
         ("Solid Color", .solid),
         ("Breathing", .breathing),
@@ -58,8 +59,9 @@ static let expected: [(String, LightingEffect)] = [
         var lit = 0
         for column in 0..<14 {
             for row in 0..<5 {
-                let light = renderer.light(x: (Double(column) + 0.5) / 14, y: (Double(row) + 0.5) / 5,
-                                           row: row, column: column, isModifier: false, time: 3.2)
+                let light = renderer.light(
+                    x: (Double(column) + 0.5) / 14, y: (Double(row) + 0.5) / 5,
+                    row: row, column: column, isModifier: false, time: 3.2)
                 if light.brightness > 0.05 { lit += 1 }
             }
         }

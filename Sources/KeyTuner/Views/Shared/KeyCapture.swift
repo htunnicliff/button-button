@@ -52,16 +52,19 @@ enum MacKeyMap {
         switch event.type {
         case .keyDown:
             guard !event.isARepeat else { return nil }
-            return CapturedKey(usage: usage, phase: .down, modifiers: flags,
-                               characters: event.charactersIgnoringModifiers, isModifier: false)
+            return CapturedKey(
+                usage: usage, phase: .down, modifiers: flags,
+                characters: event.charactersIgnoringModifiers, isModifier: false)
         case .keyUp:
-            return CapturedKey(usage: usage, phase: .up, modifiers: flags,
-                               characters: event.charactersIgnoringModifiers, isModifier: false)
+            return CapturedKey(
+                usage: usage, phase: .up, modifiers: flags,
+                characters: event.charactersIgnoringModifiers, isModifier: false)
         case .flagsChanged:
             guard let flag = flag(forUsage: usage) else { return nil }
             let isDown = event.modifierFlags.contains(flag)
-            return CapturedKey(usage: usage, phase: isDown ? .down : .up,
-                               modifiers: flags.subtracting(flag), characters: nil, isModifier: true)
+            return CapturedKey(
+                usage: usage, phase: isDown ? .down : .up,
+                modifiers: flags.subtracting(flag), characters: nil, isModifier: true)
         default:
             return nil
         }

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import KeyTuner
 
 /// Whole-flow tests against a simulated keyboard. Serialized: they share a UserDefaults key.
@@ -26,10 +27,10 @@ final class KeyboardStoreTests {
     }
 
     private let twoByThree = """
-    {"name": "Sim", "vendorId": "0xFEED", "productId": "0x0001", "matrix": {"rows": 2, "cols": 3},
-     "layouts": {"labels": [["Bottom", "A", "B", "C"]],
-                 "keymap": [["0,0", "0,1", "0,2"], ["1,0\\n\\n\\n0,0", "1,1\\n\\n\\n0,1", "1,2\\n\\n\\n0,2"]]}}
-    """
+        {"name": "Sim", "vendorId": "0xFEED", "productId": "0x0001", "matrix": {"rows": 2, "cols": 3},
+         "layouts": {"labels": [["Bottom", "A", "B", "C"]],
+                     "keymap": [["0,0", "0,1", "0,2"], ["1,0\\n\\n\\n0,0", "1,1\\n\\n\\n0,1", "1,2\\n\\n\\n0,2"]]}}
+        """
 
     private func connectedStore(_ keyboard: SimulatedKeyboard) async -> KeyboardStore {
         let store = KeyboardStore(library: library, watchesDevices: false)
@@ -77,7 +78,7 @@ final class KeyboardStoreTests {
     @Test func layoutOptionsLiveOnTheKeyboard() async throws {
         try saveDefinition(twoByThree)
         let keyboard = SimulatedKeyboard()
-        keyboard.layoutOptions = 2 // "C"
+        keyboard.layoutOptions = 2  // "C"
         let store = await connectedStore(keyboard)
         #expect(store.layoutChoices == [2])
         store.setLayoutChoice(1, forOption: 0)
@@ -85,7 +86,7 @@ final class KeyboardStoreTests {
     }
 
     @Test func lightingShowsOnlyWhatTheKeyboardAnswers() async throws {
-        try saveDefinition(twoByThree) // no menus: KeyTuner probes the stock ones
+        try saveDefinition(twoByThree)  // no menus: KeyTuner probes the stock ones
         let keyboard = SimulatedKeyboard()
         let store = await connectedStore(keyboard)
         #expect(Set(store.lightingControls.map(\.channel)) == [3])

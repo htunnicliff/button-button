@@ -76,7 +76,8 @@ final class KeychronExtension: VendorExtension {
             activeBaseLayer = Int(reply[1])
         }
         if features.contains(.dynamicDebounce),
-           let reply = try? await client.send([Command.misc, Misc.debounceGet], echo: 2), reply.count > 5, reply[2] == 0 {
+            let reply = try? await client.send([Command.misc, Misc.debounceGet], echo: 2), reply.count > 5, reply[2] == 0
+        {
             debounceMode = Int(reply[4])
             debounceTime = Int(reply[5])
         }
@@ -165,8 +166,10 @@ private struct KeychronSettingsView: View {
             } header: {
                 Text("Debounce")
             } footer: {
-                Text("Debounce filters out switch chatter. If keys register twice, raise the time; \"Eager per key\" reacts fastest. Changes are saved on the keyboard.")
-                    .foregroundStyle(.secondary)
+                Text(
+                    "Debounce filters out switch chatter. If keys register twice, raise the time; \"Eager per key\" reacts fastest. Changes are saved on the keyboard."
+                )
+                .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

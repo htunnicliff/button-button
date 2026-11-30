@@ -7,9 +7,10 @@ struct MacrosScreen: View {
     var body: some View {
         Group {
             if store.macros.isEmpty {
-                ContentUnavailableView("No Macro Slots",
-                                       systemImage: "text.badge.xmark",
-                                       description: Text("This firmware doesn't expose any macros."))
+                ContentUnavailableView(
+                    "No Macro Slots",
+                    systemImage: "text.badge.xmark",
+                    description: Text("This firmware doesn't expose any macros."))
             } else {
                 HStack(spacing: 0) {
                     MacroList(selected: $selected)
@@ -220,7 +221,8 @@ private struct MacroEditor: View {
         var current = store.macros[index]
         var range = current.endIndex..<current.endIndex
         if case .selection(let selected)? = selection?.indices,
-           selected.lowerBound >= current.startIndex, selected.upperBound <= current.endIndex {
+            selected.lowerBound >= current.startIndex, selected.upperBound <= current.endIndex
+        {
             range = selected
         }
         let offset = current.distance(from: current.startIndex, to: range.lowerBound) + token.count

@@ -27,11 +27,13 @@ struct UnlockSheet: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Unlock Your Keyboard").font(.title3.bold())
-                    Text(keys.isEmpty
-                         ? "Waiting for the keyboard…"
-                         : "Hold down the highlighted \(keys.count == 1 ? "key" : "keys") until the ring fills. This protects macros and other powerful settings from being changed without you at the keyboard.")
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        keys.isEmpty
+                            ? "Waiting for the keyboard…"
+                            : "Hold down the highlighted \(keys.count == 1 ? "key" : "keys") until the ring fills. This protects macros and other powerful settings from being changed without you at the keyboard."
+                    )
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -72,8 +74,9 @@ private struct UnlockKeyboardView: View {
 
                 for key in placedKeys {
                     let isTarget = highlighted.contains(VialClient.MatrixPosition(row: key.row, col: key.col))
-                    let rect = CGRect(x: -key.w * unit / 2 + 1.5, y: -key.h * unit / 2 + 1.5,
-                                      width: key.w * unit - 3, height: key.h * unit - 3)
+                    let rect = CGRect(
+                        x: -key.w * unit / 2 + 1.5, y: -key.h * unit / 2 + 1.5,
+                        width: key.w * unit - 3, height: key.h * unit - 3)
                     var keyContext = context
                     keyContext.translateBy(x: offsetX + (key.cx - minX) * unit, y: offsetY + (key.cy - minY) * unit)
                     keyContext.rotate(by: .degrees(key.r))

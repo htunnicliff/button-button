@@ -13,12 +13,19 @@ struct AppIcon: View {
     var body: some View {
         ZStack {
             tileShape
-                .fill(LinearGradient(colors: [Color(red: 0.30, green: 0.32, blue: 0.93),
-                                              Color(red: 0.11, green: 0.09, blue: 0.36)],
-                                     startPoint: .top, endPoint: .bottom))
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.30, green: 0.32, blue: 0.93),
+                            Color(red: 0.11, green: 0.09, blue: 0.36),
+                        ],
+                        startPoint: .top, endPoint: .bottom)
+                )
                 .overlay {
-                    tileShape.fill(RadialGradient(colors: [.white.opacity(0.28), .clear],
-                                                  center: UnitPoint(x: 0.3, y: 0.1), startRadius: 0, endRadius: 560))
+                    tileShape.fill(
+                        RadialGradient(
+                            colors: [.white.opacity(0.28), .clear],
+                            center: UnitPoint(x: 0.3, y: 0.1), startRadius: 0, endRadius: 560))
                 }
                 .overlay { tileShape.strokeBorder(.white.opacity(0.18), lineWidth: 3) }
                 .frame(width: tile, height: tile)
@@ -50,8 +57,10 @@ struct AppIcon: View {
                 .fill(LinearGradient(colors: [.white, Color(white: 0.90)], startPoint: .top, endPoint: .bottom))
                 .overlay {
                     RoundedRectangle(cornerRadius: 46, style: .continuous)
-                        .fill(RadialGradient(colors: [.black.opacity(0.07), .clear], center: .center,
-                                             startRadius: 0, endRadius: 170))
+                        .fill(
+                            RadialGradient(
+                                colors: [.black.opacity(0.07), .clear], center: .center,
+                                startRadius: 0, endRadius: 170))
                 }
                 .padding(.horizontal, 34)
                 .padding(.top, 22)
@@ -85,15 +94,23 @@ struct AppIcon: View {
         ZStack {
             Circle()
                 .trim(from: 0.06, to: 0.82)
-                .stroke(AngularGradient(colors: [.cyan, .blue, .purple, .pink, .orange, .yellow, .green, .cyan],
-                                        center: .center),
-                        style: StrokeStyle(lineWidth: 30, lineCap: .round))
+                .stroke(
+                    AngularGradient(
+                        colors: [.cyan, .blue, .purple, .pink, .orange, .yellow, .green, .cyan],
+                        center: .center),
+                    style: StrokeStyle(lineWidth: 30, lineCap: .round)
+                )
                 .rotationEffect(.degrees(110))
                 .shadow(color: .cyan.opacity(0.6), radius: 18)
             Group {
                 Circle()
-                    .fill(AngularGradient(colors: [Color(white: 0.55), .white, Color(white: 0.5), Color(white: 0.92),
-                                                   Color(white: 0.55)], center: .center))
+                    .fill(
+                        AngularGradient(
+                            colors: [
+                                Color(white: 0.55), .white, Color(white: 0.5), Color(white: 0.92),
+                                Color(white: 0.55),
+                            ], center: .center)
+                    )
                     .shadow(color: .black.opacity(0.5), radius: 20, y: 14)
                 ForEach(0..<40, id: \.self) { index in
                     Capsule()
@@ -103,8 +120,11 @@ struct AppIcon: View {
                         .rotationEffect(.degrees(Double(index) * 9))
                 }
                 Circle()
-                    .fill(RadialGradient(colors: [.white, Color(white: 0.72)], center: UnitPoint(x: 0.38, y: 0.32),
-                                         startRadius: 4, endRadius: 120))
+                    .fill(
+                        RadialGradient(
+                            colors: [.white, Color(white: 0.72)], center: UnitPoint(x: 0.38, y: 0.32),
+                            startRadius: 4, endRadius: 120)
+                    )
                     .padding(40)
                 Capsule()
                     .fill(Color(red: 0.30, green: 0.32, blue: 0.93))

@@ -14,7 +14,8 @@ enum MacroError: LocalizedError {
         case .nonASCII(let character):
             return "\"\(character)\" can't be typed by a macro. Macros can only type plain ASCII (US layout)."
         case .badToken(let token):
-            return "\"{\(token)}\" isn't understood. Use {tap X}, {down X}, {up X}, {delay ms} or {raw hex…}, where X is a key name like Enter, LCmd or 0x04."
+            return
+                "\"{\(token)}\" isn't understood. Use {tap X}, {down X}, {up X}, {delay ms} or {raw hex…}, where X is a key name like Enter, LCmd or 0x04."
         case .inMacro(let index, let message):
             return "M\(index): \(message)"
         case .tooLong(let used, let available):
@@ -84,8 +85,9 @@ enum MacroCodec {
     /// The name used for a key inside {tap …} tokens, or its hex value if the name would not parse back.
     static func keyToken(_ code: UInt8) -> String {
         if let label = Keycodes.basicLabels[UInt16(code)],
-           !label.contains(" "), !label.contains("}"), !label.contains("{"),
-           Keycodes.reverseBasic[label.lowercased()] == UInt16(code) {
+            !label.contains(" "), !label.contains("}"), !label.contains("{"),
+            Keycodes.reverseBasic[label.lowercased()] == UInt16(code)
+        {
             return label
         }
         return String(format: "0x%02X", code)
@@ -183,8 +185,9 @@ enum MacroCodec {
         switch operation {
         case "tap", "down", "up":
             guard arguments.count == 1,
-                  let code = Keycodes.parseKeycode(arguments[0]),
-                  code > 0, code <= 0xFF else { throw MacroError.badToken(token) }
+                let code = Keycodes.parseKeycode(arguments[0]),
+                code > 0, code <= 0xFF
+            else { throw MacroError.badToken(token) }
             let action: UInt8 = operation == "tap" ? 0x01 : (operation == "down" ? 0x02 : 0x03)
             return [0x01, action, UInt8(code)]
         case "delay":

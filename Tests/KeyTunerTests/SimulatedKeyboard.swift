@@ -1,5 +1,6 @@
 import Foundation
 import Synchronization
+
 @testable import KeyTuner
 
 /// An in-memory keyboard that speaks the VIA protocol, for testing KeyTuner without hardware.
@@ -61,14 +62,16 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
         }
         switch data[0] {
         case 0x0F where vialDefinition != nil && !vialUnlocked:
-            data[0] = 0xFF // Vial refuses macro changes while locked
+            data[0] = 0xFF  // Vial refuses macro changes while locked
         case 0x14 where vialDefinition != nil, 0x15 where vialDefinition != nil:
-            data[0] = 0xFF // Vial has its own knob commands
+            data[0] = 0xFF  // Vial has its own knob commands
         case 0x01:
             data[1] = UInt8(protocolVersion >> 8)
             data[2] = UInt8(protocolVersion & 0xFF)
         case 0x02 where data[1] == 0x02:
-            for (index, shift) in [24, 16, 8, 0].enumerated() { data[2 + index] = UInt8(truncatingIfNeeded: layoutOptions >> UInt32(shift)) }
+            for (index, shift) in [24, 16, 8, 0].enumerated() {
+                data[2 + index] = UInt8(truncatingIfNeeded: layoutOptions >> UInt32(shift))
+            }
         case 0x03 where data[1] == 0x02:
             layoutOptions = data[2...5].reduce(0) { $0 << 8 | UInt32($1) }
         case 0x04:
@@ -80,7 +83,10 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
         case 0x06:
             keymap = keymap.indices.map { _ in 0x0004 }
         case 0x07:
-            guard supportedChannels.contains(data[1]) else { data[0] = 0xFF; break }
+            guard supportedChannels.contains(data[1]) else {
+                data[0] = 0xFF
+                break
+            }
             let key = "\(data[1]).\(data[2])"
             let count = customValues[key]?.count ?? 1
             customValues[key] = Array(data[3..<(3 + count)])
@@ -132,7 +138,7 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
             for (index, byte) in Array(keychronFirmware!.utf8).prefix(30).enumerated() { data[1 + index] = byte }
         case 0xA2 where keychronFirmware != nil:
             data[1] = 0
-            data[2] = 0xE7 // default layer, Bluetooth, 2.4 GHz, debounce, Snap Click, Keychron RGB
+            data[2] = 0xE7  // default layer, Bluetooth, 2.4 GHz, debounce, Snap Click, Keychron RGB
         case 0xA3 where keychronFirmware != nil:
             data[1] = 2
         case 0xA7 where keychronFirmware != nil && data[1] == 0x05:
@@ -166,21 +172,30 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
         case 0x03:
             let ccw = vialEncoders["\(request[2]).\(request[3]).0"] ?? 0x00AA
             let cw = vialEncoders["\(request[2]).\(request[3]).1"] ?? 0x00A9
-            out[0] = UInt8(ccw >> 8); out[1] = UInt8(ccw & 0xFF); out[2] = UInt8(cw >> 8); out[3] = UInt8(cw & 0xFF)
+            out[0] = UInt8(ccw >> 8)
+            out[1] = UInt8(ccw & 0xFF)
+            out[2] = UInt8(cw >> 8)
+            out[3] = UInt8(cw & 0xFF)
         case 0x04:
             vialEncoders["\(request[2]).\(request[3]).\(request[4])"] = UInt16(request[5]) << 8 | UInt16(request[6])
         case 0x05:
             out = [UInt8](repeating: 0xFF, count: 32)
             out[0] = vialUnlocked ? 1 : 0
             out[1] = vialUnlocking ? 1 : 0
-            for (index, key) in vialUnlockKeys.enumerated() { out[2 + index * 2] = key.0; out[3 + index * 2] = key.1 }
+            for (index, key) in vialUnlockKeys.enumerated() {
+                out[2 + index * 2] = key.0
+                out[3 + index * 2] = key.1
+            }
         case 0x06:
             vialUnlocking = true
             vialUnlockCounter = 3
         case 0x07:
             if vialUnlocking {
                 vialUnlockCounter -= 1
-                if vialUnlockCounter == 0 { vialUnlocking = false; vialUnlocked = true }
+                if vialUnlockCounter == 0 {
+                    vialUnlocking = false
+                    vialUnlocked = true
+                }
             }
             out[0] = vialUnlocked ? 1 : 0
             out[1] = vialUnlocking ? 1 : 0
@@ -191,7 +206,10 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
             out = [UInt8](repeating: 0xFF, count: 32)
             let after = u16(2)
             let ids = vialSettings.keys.sorted().filter { $0 > after }
-            for (index, id) in ids.prefix(16).enumerated() { out[index * 2] = UInt8(id & 0xFF); out[index * 2 + 1] = UInt8(id >> 8) }
+            for (index, id) in ids.prefix(16).enumerated() {
+                out[index * 2] = UInt8(id & 0xFF)
+                out[index * 2 + 1] = UInt8(id >> 8)
+            }
         case 0x0A:
             if let value = vialSettings[u16(2)] {
                 out[0] = 0
@@ -211,12 +229,20 @@ final class SimulatedKeyboard: VIATransport, @unchecked Sendable {
             let index = Int(request[3])
             switch request[2] {
             case 0x00:
-                out[0] = UInt8(tapDances.count); out[1] = UInt8(combos.count); out[2] = UInt8(keyOverrides.count)
-            case 0x01: out[0] = 0; out.replaceSubrange(1...10, with: tapDances[index])
+                out[0] = UInt8(tapDances.count)
+                out[1] = UInt8(combos.count)
+                out[2] = UInt8(keyOverrides.count)
+            case 0x01:
+                out[0] = 0
+                out.replaceSubrange(1...10, with: tapDances[index])
             case 0x02: tapDances[index] = Array(request[4...13])
-            case 0x03: out[0] = 0; out.replaceSubrange(1...10, with: combos[index])
+            case 0x03:
+                out[0] = 0
+                out.replaceSubrange(1...10, with: combos[index])
             case 0x04: combos[index] = Array(request[4...13])
-            case 0x05: out[0] = 0; out.replaceSubrange(1...10, with: keyOverrides[index])
+            case 0x05:
+                out[0] = 0
+                out.replaceSubrange(1...10, with: keyOverrides[index])
             case 0x06: keyOverrides[index] = Array(request[4...13])
             default: out[0] = 1
             }

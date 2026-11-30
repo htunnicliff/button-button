@@ -94,12 +94,15 @@ struct KeyCapView: View {
             if isDropTarget {
                 shape.strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, dash: [5, 3]))
             } else {
-                shape.strokeBorder(isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.3 : 0.1),
-                                   lineWidth: isSelected ? 2.5 : 1)
+                shape.strokeBorder(
+                    isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.3 : 0.1),
+                    lineWidth: isSelected ? 2.5 : 1)
             }
         }
-        .shadow(color: isSelected || isDropTarget ? Color.accentColor.opacity(0.45) : .black.opacity(0.12),
-                radius: isSelected || isDropTarget ? 6 : 1.5, y: isSelected ? 0 : 1)
+        .shadow(
+            color: isSelected || isDropTarget ? Color.accentColor.opacity(0.45) : .black.opacity(0.12),
+            radius: isSelected || isDropTarget ? 6 : 1.5, y: isSelected ? 0 : 1
+        )
         .keyframeAnimator(initialValue: FlashFrame(), trigger: flashID) { content, frame in
             content
                 .scaleEffect(frame.scale)

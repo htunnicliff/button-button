@@ -68,21 +68,29 @@ enum Keycodes {
 
     static let specialLabels: [UInt16: String] = {
         var map: [UInt16: String] = [:]
-        let legacyRGB = ["RGB Tog", "RGB Mode+", "RGB Mode-", "RGB Hue+", "RGB Hue-", "RGB Sat+",
-                         "RGB Sat-", "RGB Val+", "RGB Val-", "RGB Spd+", "RGB Spd-"]
+        let legacyRGB = [
+            "RGB Tog", "RGB Mode+", "RGB Mode-", "RGB Hue+", "RGB Hue-", "RGB Sat+",
+            "RGB Sat-", "RGB Val+", "RGB Val-", "RGB Spd+", "RGB Spd-",
+        ]
         for (index, label) in legacyRGB.enumerated() { map[UInt16(0x7820 + index)] = label }
-        let matrixRGB = ["RM On", "RM Off", "RM Tog", "RM Next", "RM Prev", "RM Hue+", "RM Hue-",
-                         "RM Sat+", "RM Sat-", "RM Val+", "RM Val-", "RM Spd+", "RM Spd-"]
+        let matrixRGB = [
+            "RM On", "RM Off", "RM Tog", "RM Next", "RM Prev", "RM Hue+", "RM Hue-",
+            "RM Sat+", "RM Sat-", "RM Val+", "RM Val-", "RM Spd+", "RM Spd-",
+        ]
         for (index, label) in matrixRGB.enumerated() { map[UInt16(0x7840 + index)] = label }
         let matrixExtras = ["RM Flag+", "RM Flag-"]
         for (index, label) in matrixExtras.enumerated() { map[UInt16(0x784D + index)] = label }
         let backlight = ["BL On", "BL Off", "BL Tog", "BL-", "BL+", "BL Step", "BL Breath"]
         for (index, label) in backlight.enumerated() { map[UInt16(0x7800 + index)] = label }
-        let ledMatrix = ["LM On", "LM Off", "LM Tog", "LM Next", "LM Prev", "LM Bri+", "LM Bri-",
-                         "LM Spd+", "LM Spd-", "LM Flag+", "LM Flag-"]
+        let ledMatrix = [
+            "LM On", "LM Off", "LM Tog", "LM Next", "LM Prev", "LM Bri+", "LM Bri-",
+            "LM Spd+", "LM Spd-", "LM Flag+", "LM Flag-",
+        ]
         for (index, label) in ledMatrix.enumerated() { map[UInt16(0x7810 + index)] = label }
-        let rgbModes = ["RGB Plain", "RGB Breathe", "RGB Rainbow", "RGB Swirl", "RGB Snake", "RGB Knight",
-                        "RGB Xmas", "RGB Gradient", "RGB Test", "RGB Twinkle"]
+        let rgbModes = [
+            "RGB Plain", "RGB Breathe", "RGB Rainbow", "RGB Swirl", "RGB Snake", "RGB Knight",
+            "RGB Xmas", "RGB Gradient", "RGB Test", "RGB Twinkle",
+        ]
         for (index, label) in rgbModes.enumerated() { map[UInt16(0x782B + index)] = label }
 
         let quantum: [(UInt16, String)] = [
@@ -166,8 +174,9 @@ enum Keycodes {
         func understands(_ code: UInt16) -> Bool {
             switch self {
             case .current: true
-            case .legacy: code <= 0x00A4 || (0x00E0...0x00E7).contains(code) || (0x0100...0x1FFF).contains(code)
-                || (0x4000...0x4FFF).contains(code)
+            case .legacy:
+                code <= 0x00A4 || (0x00E0...0x00E7).contains(code) || (0x0100...0x1FFF).contains(code)
+                    || (0x4000...0x4FFF).contains(code)
             }
         }
     }
@@ -231,13 +240,16 @@ enum Keycodes {
         (first...last).map { UInt16($0) }
     }
 
-    static func categories(layers: Int, macroCount: Int, custom: [CustomKeycode],
-                           tapDanceCount: Int = 0, dialect: Dialect = .current) -> [KeycodeCategory] {
+    static func categories(
+        layers: Int, macroCount: Int, custom: [CustomKeycode],
+        tapDanceCount: Int = 0, dialect: Dialect = .current
+    ) -> [KeycodeCategory] {
         func entries(_ codes: [UInt16], help: (UInt16) -> String = { _ in "" }) -> [KeycodeEntry] {
             codes.filter(dialect.understands).map { code in
                 let extra = help(code)
-                return KeycodeEntry(code: code, label: label(for: code, custom: custom, dialect: dialect),
-                                    help: extra.isEmpty ? hex(code) : "\(extra) · \(hex(code))")
+                return KeycodeEntry(
+                    code: code, label: label(for: code, custom: custom, dialect: dialect),
+                    help: extra.isEmpty ? hex(code) : "\(extra) · \(hex(code))")
             }
         }
         func category(_ name: String, _ codes: [UInt16], help: [UInt16: String] = [:]) -> KeycodeCategory {
@@ -257,23 +269,32 @@ enum Keycodes {
 
         var navigation: [UInt16] = range(0xE0, 0xE7)
         navigation += [0x52, 0x51, 0x50, 0x4F, 0x4A, 0x4D, 0x4B, 0x4E, 0x49, 0x4C, 0x46, 0x47, 0x48, 0x65]
-        result.append(category("Mods & Nav", navigation, help: [
-            0xE2: "Option / Alt", 0xE6: "Option / Alt", 0xE3: "Command / Win", 0xE7: "Command / Win",
-        ]))
+        result.append(
+            category(
+                "Mods & Nav", navigation,
+                help: [
+                    0xE2: "Option / Alt", 0xE6: "Option / Alt", 0xE3: "Command / Win", 0xE7: "Command / Win",
+                ]))
 
         var media: [UInt16] = [0xA8, 0xAA, 0xA9, 0xAC, 0xAE, 0xAB, 0xAD, 0xBD, 0xBE, 0xC1, 0xC2, 0xB2, 0xB4, 0xA6]
         media += range(0x68, 0x73)
-        result.append(category("Media & Mac", media, help: [
-            0xBD: "Screen brightness", 0xBE: "Screen brightness", 0xC1: "Mission Control", 0xC2: "Launchpad",
-        ]))
+        result.append(
+            category(
+                "Media & Mac", media,
+                help: [
+                    0xBD: "Screen brightness", 0xBE: "Screen brightness", 0xC1: "Mission Control", 0xC2: "Launchpad",
+                ]))
 
         var international: [UInt16] = [0x32, 0x64]
         international += range(0x87, 0x8F) + range(0x90, 0x98)
-        result.append(category("International", international, help: [
-            0x32: "ISO # and ~ (next to Enter)", 0x64: "ISO \\ and | (next to left Shift)",
-            0x87: "JIS Ro", 0x88: "JIS Katakana/Hiragana", 0x89: "JIS Yen", 0x8A: "JIS Henkan", 0x8B: "JIS Muhenkan",
-            0x90: "Korean Hangul / Japanese Kana", 0x91: "Korean Hanja / Japanese Eisu",
-        ]))
+        result.append(
+            category(
+                "International", international,
+                help: [
+                    0x32: "ISO # and ~ (next to Enter)", 0x64: "ISO \\ and | (next to left Shift)",
+                    0x87: "JIS Ro", 0x88: "JIS Katakana/Hiragana", 0x89: "JIS Yen", 0x8A: "JIS Henkan", 0x8B: "JIS Muhenkan",
+                    0x90: "Korean Hangul / Japanese Kana", 0x91: "Korean Hanja / Japanese Eisu",
+                ]))
 
         let layerKinds: [(Int, String)] = [
             (0x5220, "Hold for layer"), (0x5260, "Toggle layer"), (0x5200, "Switch to layer"),
@@ -283,29 +304,42 @@ enum Keycodes {
         for (base, help) in layerKinds {
             layerEntries += entries((0..<max(layers, 1)).map { UInt16(base + $0) }, help: { _ in help })
         }
-        layerEntries += entries([0x7C7B, 0x7C77, 0x7C78], help: { code in
-            [0x7C7B: "Keep the current layer on until pressed again", 0x7C77: "Tri-layer: lower",
-             0x7C78: "Tri-layer: upper"][code] ?? ""
-        })
+        layerEntries += entries(
+            [0x7C7B, 0x7C77, 0x7C78],
+            help: { code in
+                [
+                    0x7C7B: "Keep the current layer on until pressed again", 0x7C77: "Tri-layer: lower",
+                    0x7C78: "Tri-layer: upper",
+                ][code] ?? ""
+            })
         result.append(KeycodeCategory(name: "Layers", entries: layerEntries))
 
-        result.append(category("Quantum", [0x7C16, 0x7C73, 0x7C79, 0x7C7A, 0x7C58, 0x7C59, 0x7C18, 0x7C19, 0x7C1A,
-                                           0x7C1B, 0x7C1C, 0x7C1D, 0x7C1E, 0x7C13, 0x7C14, 0x7C15, 0x7C5A, 0x7C5B,
-                                           0x7C5C, 0x7C50, 0x7C51, 0x7C52, 0x7C5D, 0x7C76, 0x7C53, 0x7C54, 0x7C55,
-                                           0x7C56, 0x7C57], help: [
-            0x7C16: "Grave Escape: Esc, or ` with Shift or Command", 0x7C73: "Caps Word: capitalise the next word",
-            0x7C79: "Repeat the last key", 0x7C7A: "Repeat the last key's opposite (e.g. ↑ after ↓)",
-            0x7C58: "Leader key: start a leader sequence", 0x7C59: "Lock: keep the next key held",
-            0x7C18: "Space Cadet: Control when held, ( when tapped", 0x7C1A: "Space Cadet: Shift when held, ( when tapped",
-            0x7C1E: "Space Cadet: Shift when held, Enter when tapped",
-            0x7C13: "Auto Shift on", 0x7C14: "Auto Shift off", 0x7C15: "Auto Shift toggle",
-            0x7C5C: "One-shot keys toggle", 0x7C52: "Combos toggle", 0x7C5D: "Key overrides toggle",
-            0x7C76: "Autocorrect toggle", 0x7C53: "Dynamic macro: record 1", 0x7C56: "Dynamic macro: play 1",
-        ]))
+        result.append(
+            category(
+                "Quantum",
+                [
+                    0x7C16, 0x7C73, 0x7C79, 0x7C7A, 0x7C58, 0x7C59, 0x7C18, 0x7C19, 0x7C1A,
+                    0x7C1B, 0x7C1C, 0x7C1D, 0x7C1E, 0x7C13, 0x7C14, 0x7C15, 0x7C5A, 0x7C5B,
+                    0x7C5C, 0x7C50, 0x7C51, 0x7C52, 0x7C5D, 0x7C76, 0x7C53, 0x7C54, 0x7C55,
+                    0x7C56, 0x7C57,
+                ],
+                help: [
+                    0x7C16: "Grave Escape: Esc, or ` with Shift or Command", 0x7C73: "Caps Word: capitalise the next word",
+                    0x7C79: "Repeat the last key", 0x7C7A: "Repeat the last key's opposite (e.g. ↑ after ↓)",
+                    0x7C58: "Leader key: start a leader sequence", 0x7C59: "Lock: keep the next key held",
+                    0x7C18: "Space Cadet: Control when held, ( when tapped", 0x7C1A: "Space Cadet: Shift when held, ( when tapped",
+                    0x7C1E: "Space Cadet: Shift when held, Enter when tapped",
+                    0x7C13: "Auto Shift on", 0x7C14: "Auto Shift off", 0x7C15: "Auto Shift toggle",
+                    0x7C5C: "One-shot keys toggle", 0x7C52: "Combos toggle", 0x7C5D: "Key overrides toggle",
+                    0x7C76: "Autocorrect toggle", 0x7C53: "Dynamic macro: record 1", 0x7C56: "Dynamic macro: play 1",
+                ]))
 
-        result.append(category("Mouse", range(0xCD, 0xDF), help: [
-            0xD1: "Left click", 0xD2: "Right click", 0xD3: "Middle click", 0xDD: "Slow cursor", 0xDF: "Fast cursor",
-        ]))
+        result.append(
+            category(
+                "Mouse", range(0xCD, 0xDF),
+                help: [
+                    0xD1: "Left click", 0xD2: "Right click", 0xD3: "Middle click", 0xDD: "Slow cursor", 0xDF: "Fast cursor",
+                ]))
 
         var lighting = entries(range(0x7820, 0x782A), help: { _ in "RGB Light (underglow)" })
         lighting += entries(range(0x782B, 0x7834), help: { _ in "RGB Light mode" })
@@ -315,37 +349,52 @@ enum Keycodes {
         result.append(KeycodeCategory(name: "Lighting", entries: lighting))
 
         if !custom.isEmpty {
-            result.append(KeycodeCategory(name: "Keyboard", entries: entries(
-                (0..<min(custom.count, 64)).map { UInt16(0x7E00 + $0) },
-                help: { code in
-                    let index = Int(code) - 0x7E00
-                    return index < custom.count ? custom[index].name : ""
-                }
-            )))
+            result.append(
+                KeycodeCategory(
+                    name: "Keyboard",
+                    entries: entries(
+                        (0..<min(custom.count, 64)).map { UInt16(0x7E00 + $0) },
+                        help: { code in
+                            let index = Int(code) - 0x7E00
+                            return index < custom.count ? custom[index].name : ""
+                        }
+                    )))
         }
 
         if macroCount > 0 {
-            result.append(KeycodeCategory(name: "Macros", entries: entries(
-                (0..<min(macroCount, 128)).map { UInt16(0x7700 + $0) },
-                help: { _ in "Edit in the Macros tab" }
-            )))
+            result.append(
+                KeycodeCategory(
+                    name: "Macros",
+                    entries: entries(
+                        (0..<min(macroCount, 128)).map { UInt16(0x7700 + $0) },
+                        help: { _ in "Edit in the Macros tab" }
+                    )))
         }
 
         if tapDanceCount > 0 {
-            result.append(KeycodeCategory(name: "Tap Dance", entries: entries(
-                (0..<min(tapDanceCount, 256)).map { UInt16(0x5700 + $0) },
-                help: { _ in "Edit in the Tap Dance tab" }
-            )))
+            result.append(
+                KeycodeCategory(
+                    name: "Tap Dance",
+                    entries: entries(
+                        (0..<min(tapDanceCount, 256)).map { UInt16(0x5700 + $0) },
+                        help: { _ in "Edit in the Tap Dance tab" }
+                    )))
         }
 
-        result.append(category("Magic", range(0x7000, 0x7022), help: [
-            0x7000: "Swap Caps Lock and left Control", 0x7013: "Toggle N-key rollover",
-            0x7014: "Swap Option and Command", 0x7020: "Swap Escape and Caps Lock",
-        ]))
+        result.append(
+            category(
+                "Magic", range(0x7000, 0x7022),
+                help: [
+                    0x7000: "Swap Caps Lock and left Control", 0x7013: "Toggle N-key rollover",
+                    0x7014: "Swap Option and Command", 0x7020: "Swap Escape and Caps Lock",
+                ]))
 
-        result.append(category("Wireless", range(0x7780, 0x7786) + range(0x7790, 0x7797), help: [
-            0x7780: "Choose USB or wireless automatically", 0x7792: "Forget the current Bluetooth host",
-        ]))
+        result.append(
+            category(
+                "Wireless", range(0x7780, 0x7786) + range(0x7790, 0x7797),
+                help: [
+                    0x7780: "Choose USB or wireless automatically", 0x7792: "Forget the current Bluetooth host",
+                ]))
 
         result.append(category("Audio", range(0x7480, 0x7482) + range(0x748A, 0x7495)))
         result.append(category("Swap Hands", range(0x56F0, 0x56F6), help: [0x56F0: "Mirror the keyboard left to right"]))
@@ -358,11 +407,14 @@ enum Keycodes {
         var special: [UInt16] = [0x0000, 0x0001, 0x7C00, 0x7C01, 0x7C02, 0x7C03]
         special += range(0x7A, 0x7E)
         special += [0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7F, 0x80, 0x81, 0xA5, 0xA7]
-        result.append(category("Special", special, help: [
-            0x0000: "Do nothing", 0x0001: "Transparent: use the key from the layer below",
-            0x7C00: "Jump to bootloader (for flashing firmware)", 0x7C03: "Wipe saved settings",
-            0x7C02: "Toggle QMK debug output",
-        ]))
+        result.append(
+            category(
+                "Special", special,
+                help: [
+                    0x0000: "Do nothing", 0x0001: "Transparent: use the key from the layer below",
+                    0x7C00: "Jump to bootloader (for flashing firmware)", 0x7C03: "Wipe saved settings",
+                    0x7C02: "Toggle QMK debug output",
+                ]))
 
         return result.filter { !$0.entries.isEmpty }
     }

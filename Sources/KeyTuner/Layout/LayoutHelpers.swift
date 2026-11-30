@@ -23,4 +23,3 @@ func rotatePoint(_ x: Double, _ y: Double, originX: Double, originY: Double, deg
     let dy = y - originY
     return (originX + dx * cos(angle) - dy * sin(angle), originY + dx * sin(angle) + dy * cos(angle))
 }
-

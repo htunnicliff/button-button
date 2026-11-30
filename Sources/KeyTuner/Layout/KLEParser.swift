@@ -32,10 +32,17 @@ enum KLEParser {
         var maxEncoder = -1
         var maxGroup = -1
 
-        var x = 0.0, y = 0.0, w = 1.0, h = 1.0
-        var x2 = 0.0, y2 = 0.0
-        var r = 0.0, rx = 0.0, ry = 0.0
-        var clusterX = 0.0, clusterY = 0.0
+        var x = 0.0
+        var y = 0.0
+        var w = 1.0
+        var h = 1.0
+        var x2 = 0.0
+        var y2 = 0.0
+        var r = 0.0
+        var rx = 0.0
+        var ry = 0.0
+        var clusterX = 0.0
+        var clusterY = 0.0
         var align = 4
         var decal = false
 
@@ -68,8 +75,13 @@ enum KLEParser {
                 }
                 guard let text = item as? String else { continue }
 
-                let keyX = x, keyY = y, keyW = w, keyH = h, isDecal = decal
-                let keyX2 = x2, keyY2 = y2
+                let keyX = x
+                let keyY = y
+                let keyW = w
+                let keyH = h
+                let isDecal = decal
+                let keyX2 = x2
+                let keyY2 = y2
                 x += w
                 w = 1
                 h = 1
@@ -94,23 +106,26 @@ enum KLEParser {
 
                 guard let matrix = numberPair(labels[0]) ?? (encoder == nil ? numberPair(serialized.first ?? "") : nil) else {
                     if encoder != nil, let option {
-                        anchors.append(LayoutKey(id: -1, row: -1, col: -1, x: keyX, y: keyY, w: keyW, h: keyH,
-                                                 r: r, rx: rx, ry: ry, optionGroup: option.0, optionChoice: option.1))
+                        anchors.append(
+                            LayoutKey(
+                                id: -1, row: -1, col: -1, x: keyX, y: keyY, w: keyW, h: keyH,
+                                r: r, rx: rx, ry: ry, optionGroup: option.0, optionChoice: option.1))
                     }
                     continue
                 }
 
-                keys.append(LayoutKey(
-                    id: keys.count,
-                    row: matrix.0,
-                    col: matrix.1,
-                    x: keyX, y: keyY, w: keyW, h: keyH,
-                    r: r, rx: rx, ry: ry,
-                    optionGroup: option?.0,
-                    optionChoice: option?.1 ?? 0,
-                    x2: keyX2, y2: keyY2,
-                    encoderIndex: encoder
-                ))
+                keys.append(
+                    LayoutKey(
+                        id: keys.count,
+                        row: matrix.0,
+                        col: matrix.1,
+                        x: keyX, y: keyY, w: keyW, h: keyH,
+                        r: r, rx: rx, ry: ry,
+                        optionGroup: option?.0,
+                        optionChoice: option?.1 ?? 0,
+                        x2: keyX2, y2: keyY2,
+                        encoderIndex: encoder
+                    ))
             }
             y += 1
             x = rx
@@ -135,4 +150,3 @@ enum KLEParser {
         return (a, b)
     }
 }
-

@@ -41,13 +41,14 @@ struct KeyboardCanvas: View {
         return Button {
             store.selection = target
         } label: {
-            KeyCapView(label: label,
-                       kind: shown.map(KeycodeKind.init) ?? .empty,
-                       isSelected: store.selection == target,
-                       fontSize: max(8, unit * 0.2),
-                       isInherited: isInherited,
-                       isDropTarget: dropTarget == target,
-                       flashID: flash)
+            KeyCapView(
+                label: label,
+                kind: shown.map(KeycodeKind.init) ?? .empty,
+                isSelected: store.selection == target,
+                fontSize: max(8, unit * 0.2),
+                isInherited: isInherited,
+                isDropTarget: dropTarget == target,
+                flashID: flash)
         }
         .buttonStyle(.plain)
         .help(helpText(key: key, stored: stored, effective: effective, isInherited: isInherited))
@@ -87,12 +88,15 @@ private struct LayoutBounds {
 
     init(_ keys: [PlacedKey]) {
         guard !keys.isEmpty else { return }
-        var minX = Double.infinity, minY = Double.infinity
-        var maxX = -Double.infinity, maxY = -Double.infinity
+        var minX = Double.infinity
+        var minY = Double.infinity
+        var maxX = -Double.infinity
+        var maxY = -Double.infinity
         for key in keys {
             for (cornerX, cornerY) in [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)] {
-                let point = rotatePoint(key.cx + cornerX * key.w, key.cy + cornerY * key.h,
-                                        originX: key.cx, originY: key.cy, degrees: key.r)
+                let point = rotatePoint(
+                    key.cx + cornerX * key.w, key.cy + cornerY * key.h,
+                    originX: key.cx, originY: key.cy, degrees: key.r)
                 minX = min(minX, point.0)
                 minY = min(minY, point.1)
                 maxX = max(maxX, point.0)

@@ -7,9 +7,11 @@ struct KeycodeDrag: Transferable {
     let code: UInt16
 
     static var transferRepresentation: some TransferRepresentation {
-        ProxyRepresentation(exporting: { Keycodes.hex($0.code) }, importing: { text in
-            guard let code = Keycodes.parseKeycode(text) else { throw CocoaError(.coderInvalidValue) }
-            return KeycodeDrag(code: code)
-        })
+        ProxyRepresentation(
+            exporting: { Keycodes.hex($0.code) },
+            importing: { text in
+                guard let code = Keycodes.parseKeycode(text) else { throw CocoaError(.coderInvalidValue) }
+                return KeycodeDrag(code: code)
+            })
     }
 }

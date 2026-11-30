@@ -24,7 +24,8 @@ struct EffectCanvas: View {
         let animated = isAnimating && effect.isAnimated
         TimelineView(.animation(paused: !animated)) { timeline in
             Canvas { context, size in
-                let time = animated
+                let time =
+                    animated
                     ? timeline.date.timeIntervalSinceReferenceDate * (0.4 + speed * 1.8)
                     : Self.posterTime
                 draw(&context, size: size, time: time)
@@ -52,8 +53,11 @@ struct EffectCanvas: View {
                     time: scaledTime)
                 let level = light.brightness * (0.15 + 0.85 * brightness)
                 let path = Path(roundedRect: rect, cornerRadius: cornerRadius)
-                context.fill(path, with: .color(Color(hue: light.hue, saturation: light.saturation, brightness: 1)
-                    .opacity(0.06 + 0.94 * level)))
+                context.fill(
+                    path,
+                    with: .color(
+                        Color(hue: light.hue, saturation: light.saturation, brightness: 1)
+                            .opacity(0.06 + 0.94 * level)))
                 context.stroke(path, with: .color(.white.opacity(0.08)), lineWidth: 0.5)
                 x += width + keyGap
             }
@@ -64,9 +68,15 @@ struct EffectCanvas: View {
     private static func widths(row: Int, count: Int) -> [CGFloat] {
         var widths = [CGFloat](repeating: 1, count: count)
         switch row {
-        case 1: widths[0] = 1.5; widths[count - 1] = 1.5
-        case 2: widths[0] = 1.75; widths[count - 1] = 2.25
-        case 3: widths[0] = 2.25; widths[count - 1] = 2.75
+        case 1:
+            widths[0] = 1.5
+            widths[count - 1] = 1.5
+        case 2:
+            widths[0] = 1.75
+            widths[count - 1] = 2.25
+        case 3:
+            widths[0] = 2.25
+            widths[count - 1] = 2.75
         case 4: widths[4] = 6.25
         default: break
         }

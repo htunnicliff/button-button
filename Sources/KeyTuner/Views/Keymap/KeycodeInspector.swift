@@ -36,9 +36,10 @@ struct KeycodeInspector: View {
                     .padding(12)
             case .combine:
                 if store.selection == nil {
-                    ContentUnavailableView("Select a Key",
-                                           systemImage: "hand.tap",
-                                           description: Text("Pick a key or knob direction to build a combo or tap/hold key for it."))
+                    ContentUnavailableView(
+                        "Select a Key",
+                        systemImage: "hand.tap",
+                        description: Text("Pick a key or knob direction to build a combo or tap/hold key for it."))
                 } else {
                     KeycodeBuilder()
                 }
@@ -84,20 +85,24 @@ private struct SelectionHeader: View {
     var body: some View {
         HStack(spacing: 14) {
             let code = store.selectedCode
-            KeyCapView(label: code.map { store.label(for: $0) } ?? "",
-                       kind: code.map(KeycodeKind.init) ?? .empty,
-                       fontSize: 14)
-                .frame(width: 64, height: 58)
-                .opacity(store.selection == nil ? 0.4 : 1)
+            KeyCapView(
+                label: code.map { store.label(for: $0) } ?? "",
+                kind: code.map(KeycodeKind.init) ?? .empty,
+                fontSize: 14
+            )
+            .frame(width: 64, height: 58)
+            .opacity(store.selection == nil ? 0.4 : 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text(store.selection == nil ? "No key selected" : store.selectionTitle)
                     .font(.headline)
-                Text(store.selection == nil
-                     ? "Click a key to edit it, or drag a keycode onto the keyboard."
-                     : store.layerName(store.selectedLayer))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(3)
+                Text(
+                    store.selection == nil
+                        ? "Click a key to edit it, or drag a keycode onto the keyboard."
+                        : store.layerName(store.selectedLayer)
+                )
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(3)
                 if let code {
                     Text(Keycodes.hex(code))
                         .font(.caption.monospaced())

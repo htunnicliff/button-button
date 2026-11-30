@@ -195,9 +195,9 @@ struct EffectRenderer {
     ///   - time: Seconds, already scaled by the effect speed.
     func light(x: Double, y: Double, row: Int, column: Int, isModifier: Bool, time t: Double) -> KeyLight {
         let chosen = KeyLight(hue: hue, saturation: saturation, brightness: 1)
-        let dx = (x - 0.5) * 2.4 // the board is wider than tall
+        let dx = (x - 0.5) * 2.4  // the board is wider than tall
         let dy = y - 0.5
-        let angle = atan2(dy, dx) / (2 * .pi) // −0.5…0.5
+        let angle = atan2(dy, dx) / (2 * .pi)  // −0.5…0.5
         let distance = hypot(dx, dy)
         let seed = Self.scatter(row, column)
 
@@ -251,9 +251,10 @@ struct EffectRenderer {
         case .raindrops(let jellybean):
             let epoch = floor(t * 0.6 + seed * 6)
             let random = Self.scatter(row &+ Int(epoch) &* 31, column)
-            return KeyLight(hue: Self.wrap(hue + (random - 0.5) * 0.6),
-                            saturation: jellybean ? 0.4 + 0.6 * Self.scatter(column, row &+ Int(epoch)) : saturation,
-                            brightness: 1)
+            return KeyLight(
+                hue: Self.wrap(hue + (random - 0.5) * 0.6),
+                saturation: jellybean ? 0.4 + 0.6 * Self.scatter(column, row &+ Int(epoch)) : saturation,
+                brightness: 1)
         case .hueBreathing:
             return KeyLight(hue: Self.wrap(hue + 0.07 * sin(t * 1.4)), saturation: saturation, brightness: 1)
         case .huePendulum:
@@ -289,14 +290,17 @@ struct EffectRenderer {
             default: return rainbow(x - t * 0.12)
             }
         case .reactive(let reaction, let palette, let multi, let restingLit):
-            return reactive(reaction, palette: palette, multi: multi, restingLit: restingLit,
-                            x: x, y: y, row: row, column: column, time: t)
+            return reactive(
+                reaction, palette: palette, multi: multi, restingLit: restingLit,
+                x: x, y: y, row: row, column: column, time: t)
         }
     }
 
     /// Simulates someone typing: every 0.7 s a pseudo-random key is pressed.
-    private func reactive(_ reaction: LightingEffect.Reaction, palette: LightingEffect.Palette, multi: Bool,
-                          restingLit: Bool, x: Double, y: Double, row: Int, column: Int, time t: Double) -> KeyLight {
+    private func reactive(
+        _ reaction: LightingEffect.Reaction, palette: LightingEffect.Palette, multi: Bool,
+        restingLit: Bool, x: Double, y: Double, row: Int, column: Int, time t: Double
+    ) -> KeyLight {
         let interval = 0.7
         let lifetime = multi ? 2.1 : interval
         var level = 0.0

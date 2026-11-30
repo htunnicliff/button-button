@@ -2,7 +2,6 @@ import Foundation
 import IOKit.hid
 import Synchronization
 
-
 /// A VIA-capable HID interface (raw HID usage page 0xFF60, usage 0x61).
 struct HIDDeviceInfo: Identifiable, Hashable {
     let id: UInt64
@@ -30,9 +29,13 @@ enum HIDError: LocalizedError {
         case .notConnected:
             return "The keyboard is not connected."
         case .writeFailed(let code):
-            return String(format: "Sending to the keyboard failed (IOReturn 0x%08X). Is it still plugged in? Wireless keyboards usually need a cable for configuration.", code)
+            return String(
+                format:
+                    "Sending to the keyboard failed (IOReturn 0x%08X). Is it still plugged in? Wireless keyboards usually need a cable for configuration.",
+                code)
         case .timeout:
-            return "The keyboard didn't answer. Close other keyboard apps (VIA, Vial, or your keyboard maker's configurator), then try again."
+            return
+                "The keyboard didn't answer. Close other keyboard apps (VIA, Vial, or your keyboard maker's configurator), then try again."
         case .unhandled(let command):
             return String(format: "This firmware doesn't support VIA command 0x%02X.", command)
         }
@@ -103,14 +106,17 @@ final class HIDDeviceHandle: @unchecked Sendable {
             IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, 0, pointer.baseAddress!, pointer.count)
         }
         guard result == kIOReturnSuccess else {
-            Log.hid.error("Write of command \(String(format: "0x%02X", command), privacy: .public) failed: \(String(format: "0x%08X", result), privacy: .public)")
+            Log.hid.error(
+                "Write of command \(String(format: "0x%02X", command), privacy: .public) failed: \(String(format: "0x%08X", result), privacy: .public)"
+            )
             throw HIDError.writeFailed(result)
         }
 
         let deadline = DispatchTime.now() + timeout
         while true {
             if semaphore.wait(timeout: deadline) == .timedOut {
-                Log.hid.error("No reply to command \(String(format: "0x%02X", command), privacy: .public) within \(timeout, privacy: .public)s")
+                Log.hid.error(
+                    "No reply to command \(String(format: "0x%02X", command), privacy: .public) within \(timeout, privacy: .public)s")
                 throw HIDError.timeout
             }
             let reply = pending.withLock { state -> [UInt8]? in
@@ -124,4 +130,3 @@ final class HIDDeviceHandle: @unchecked Sendable {
         }
     }
 }
-

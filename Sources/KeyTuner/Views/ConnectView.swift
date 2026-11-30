@@ -6,8 +6,9 @@ struct ConnectView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label(store.devices.isEmpty ? "Waiting for Your Keyboard" : "Ready to Connect",
-                  systemImage: store.devices.isEmpty ? "cable.connector" : "keyboard")
+            Label(
+                store.devices.isEmpty ? "Waiting for Your Keyboard" : "Ready to Connect",
+                systemImage: store.devices.isEmpty ? "cable.connector" : "keyboard")
         } description: {
             VStack(alignment: .leading, spacing: 10) {
                 step(1, "Plug the keyboard in with a USB cable. Most wireless keyboards can only be configured over the cable.")

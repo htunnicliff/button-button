@@ -6,7 +6,8 @@ struct DefinitionLibrary {
     let directory: URL
 
     static var standard: DefinitionLibrary {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        let base =
+            FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return DefinitionLibrary(directory: base.appendingPathComponent("KeyTuner/Definitions", isDirectory: true))
     }
@@ -55,8 +56,9 @@ struct DefinitionLibrary {
     func migrateLegacyDefinition() {
         let legacy = directory.deletingLastPathComponent().appendingPathComponent("definition.json")
         guard let data = try? Data(contentsOf: legacy),
-              let definition = try? KeyboardDefinition.parse(data),
-              let vendor = definition.vendorID, let product = definition.productID else { return }
+            let definition = try? KeyboardDefinition.parse(data),
+            let vendor = definition.vendorID, let product = definition.productID
+        else { return }
         if !contains(vendorID: vendor, productID: product) {
             try? save(data, vendorID: vendor, productID: product)
         }

@@ -142,7 +142,8 @@ private struct DeviceCard: View {
                     }
                     .controlSize(.small)
                 }
-                .help("Vial keyboards stay locked against changes to macros and other powerful settings until you hold an unlock combination")
+                .help(
+                    "Vial keyboards stay locked against changes to macros and other powerful settings until you hold an unlock combination")
             }
 
             if store.isConnected {
@@ -236,8 +237,8 @@ private struct StatusFooter: View {
     }
 }
 
-private extension DefinitionSource {
-    var caption: String {
+extension DefinitionSource {
+    fileprivate var caption: String {
         switch self {
         case .file: "Loaded from a VIA JSON file"
         case .viaLibrary: "From VIA's keyboard library"
@@ -268,7 +269,10 @@ private struct FlowLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
-        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxWidth: CGFloat = 0
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var maxWidth: CGFloat = 0
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
             if x > 0, x + size.width > width {
@@ -284,7 +288,9 @@ private struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
             if x > bounds.minX, x + size.width > bounds.maxX {

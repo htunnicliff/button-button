@@ -1,11 +1,15 @@
 import Foundation
 import Testing
+
 @testable import KeyTuner
 
 @MainActor
 final class VialTests {
     /// A layout compressed by Python's lzma module, the way vial-qmk builds compress keyboard definitions.
-    private let pythonXZ = Data(base64Encoded: "/Td6WFoAAATm1rRGAgAhARYAAAB0L+Wj4ABuAF1dAD2IicZUNsMXT+Tn68zRx861B7UijWcf3PokJZljIs397pbtgGYJ6jHbWwwMWuUPTeG7Dwkv3uBoEVy2vu7fLDXzV1t5bbM/K9GklgmVbkKuNP4Zmoc+xJwc7IciAAAAAADxdNOVDh/TPwABeW9dC3YDH7bzfQEAAAAABFla")!
+    private let pythonXZ = Data(
+        base64Encoded:
+            "/Td6WFoAAATm1rRGAgAhARYAAAB0L+Wj4ABuAF1dAD2IicZUNsMXT+Tn68zRx861B7UijWcf3PokJZljIs397pbtgGYJ6jHbWwwMWuUPTeG7Dwkv3uBoEVy2vu7fLDXzV1t5bbM/K9GklgmVbkKuNP4Zmoc+xJwc7IciAAAAAADxdNOVDh/TPwABeW9dC3YDH7bzfQEAAAAABFla"
+    )!
 
     private let directory: URL
     private let library: DefinitionLibrary
@@ -98,7 +102,7 @@ final class VialTests {
         store.saveMacros()
         #expect(store.isUnlockSheetPresented, "a locked Vial board needs unlocking before macros save")
 
-        await store.runUnlock() // the simulator unlocks after three polls
+        await store.runUnlock()  // the simulator unlocks after three polls
         #expect(!store.isUnlockSheetPresented)
         #expect((store.vial?.isUnlocked) == true)
         await eventually { keyboard.macroBuffer.starts(with: [0x6F, 0x6B, 0x01, 0x04, 46, 2, 0x00]) }

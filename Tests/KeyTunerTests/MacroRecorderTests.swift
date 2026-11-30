@@ -1,11 +1,14 @@
 import AppKit
 import Foundation
 import Testing
+
 @testable import KeyTuner
 
 struct MacroRecorderTests {
-    private func key(_ usage: UInt8, _ characters: String?, _ modifiers: NSEvent.ModifierFlags = [],
-                     phase: CapturedKey.Phase = .down, isModifier: Bool = false) -> CapturedKey {
+    private func key(
+        _ usage: UInt8, _ characters: String?, _ modifiers: NSEvent.ModifierFlags = [],
+        phase: CapturedKey.Phase = .down, isModifier: Bool = false
+    ) -> CapturedKey {
         CapturedKey(usage: usage, phase: phase, modifiers: modifiers, characters: characters, isModifier: isModifier)
     }
 

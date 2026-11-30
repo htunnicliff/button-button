@@ -171,16 +171,19 @@ final class KeyboardStore {
         var keys: [PlacedKey] = []
         for row in 0..<gridRows {
             for col in 0..<gridCols {
-                keys.append(PlacedKey(id: row * gridCols + col, row: row, col: col, w: 1, h: 1, r: 0,
-                                      cx: Double(col) + 0.5, cy: Double(row) + 0.5))
+                keys.append(
+                    PlacedKey(
+                        id: row * gridCols + col, row: row, col: col, w: 1, h: 1, r: 0,
+                        cx: Double(col) + 0.5, cy: Double(row) + 0.5))
             }
         }
         return keys
     }
 
     var paletteCategories: [KeycodeCategory] {
-        Keycodes.categories(layers: layerCount, macroCount: macros.count, custom: customKeycodes,
-                            tapDanceCount: tapDanceCount, dialect: keycodeDialect)
+        Keycodes.categories(
+            layers: layerCount, macroCount: macros.count, custom: customKeycodes,
+            tapDanceCount: tapDanceCount, dialect: keycodeDialect)
     }
 
     /// Controls to ask the keyboard about: the definition's menus, or (without menus) every stock VIA menu.
@@ -222,16 +225,20 @@ final class KeyboardStore {
 
     var warning: String? {
         if let version = protocolVersion, version < 12 {
-            return "This keyboard's firmware is older (VIA protocol \(version)) and numbers most special keys differently. KeyTuner only shows and assigns keys it can read safely: letters, numbers, modifiers, modifier combos and layer-taps. Others appear as hex codes."
+            return
+                "This keyboard's firmware is older (VIA protocol \(version)) and numbers most special keys differently. KeyTuner only shows and assigns keys it can read safely: letters, numbers, modifiers, modifier combos and layer-taps. Others appear as hex codes."
         }
         guard let connected else { return nil }
         guard let definition else {
-            return "Showing a plain grid because KeyTuner has no layout for this keyboard. Load its VIA JSON (usually on the maker's website) to see the real layout."
+            return
+                "Showing a plain grid because KeyTuner has no layout for this keyboard. Load its VIA JSON (usually on the maker's website) to see the real layout."
         }
         if let vendor = definition.vendorID, let product = definition.productID,
-           vendor != connected.vendorID || product != connected.productID {
-            return String(format: "The loaded layout is for %04lX:%04lX, but the connected keyboard is %@. Load the JSON that matches your board.",
-                          vendor, product, connected.vidPid)
+            vendor != connected.vendorID || product != connected.productID
+        {
+            return String(
+                format: "The loaded layout is for %04lX:%04lX, but the connected keyboard is %@. Load the JSON that matches your board.",
+                vendor, product, connected.vidPid)
         }
         return nil
     }
@@ -405,7 +412,9 @@ final class KeyboardStore {
             await self.readVial()
         }
         if succeeded {
-            Log.keyboard.info("Connected: VIA protocol \(self.protocolVersion ?? 0, privacy: .public), \(self.layerCount, privacy: .public) layers, \(self.rows, privacy: .public)×\(self.cols, privacy: .public) matrix, layout \(self.definition?.name ?? "none", privacy: .public)")
+            Log.keyboard.info(
+                "Connected: VIA protocol \(self.protocolVersion ?? 0, privacy: .public), \(self.layerCount, privacy: .public) layers, \(self.rows, privacy: .public)×\(self.cols, privacy: .public) matrix, layout \(self.definition?.name ?? "none", privacy: .public)"
+            )
         }
         if !succeeded {
             Log.keyboard.error("Couldn't read \(info.displayName, privacy: .public)")
@@ -517,8 +526,10 @@ final class KeyboardStore {
         guard let client else { return }
         var values: [String: [UInt8]] = [:]
         for control in lightingCandidates {
-            if let value = try? await client.customGet(channel: control.channel, valueID: control.valueID,
-                                                        extra: control.extra, length: control.byteCount) {
+            if let value = try? await client.customGet(
+                channel: control.channel, valueID: control.valueID,
+                extra: control.extra, length: control.byteCount)
+            {
                 values[control.id] = value
             }
         }
@@ -587,8 +598,9 @@ final class KeyboardStore {
                     self.encoderCodes[EncoderSlot(layer: layer, id: id, clockwise: clockwise)] = code
                 }
                 self.flash = FlashTarget(layer: layer, target: target)
-                self.showToast("\(self.slotName(target)) is now \(self.label(for: code).replacingOccurrences(of: "\n", with: " "))",
-                               systemImage: "checkmark.circle.fill")
+                self.showToast(
+                    "\(self.slotName(target)) is now \(self.label(for: code).replacingOccurrences(of: "\n", with: " "))",
+                    systemImage: "checkmark.circle.fill")
                 if let previous, let undoManager {
                     undoManager.registerUndo(withTarget: self) { store in
                         MainActor.assumeIsolated {
@@ -702,7 +714,8 @@ final class KeyboardStore {
     /// Loads the layout KeyTuner remembers for a keyboard, if any.
     private func loadStoredDefinition(for device: HIDDeviceInfo) {
         guard let data = library.load(vendorID: device.vendorID, productID: device.productID),
-              let parsed = try? KeyboardDefinition.parse(data) else {
+            let parsed = try? KeyboardDefinition.parse(data)
+        else {
             definition = nil
             definitionSource = nil
             layoutChoices = []
@@ -804,15 +817,17 @@ final class KeyboardStore {
 
     private func savedLayoutChoices(for definition: KeyboardDefinition) -> [Int]? {
         guard let key = layoutChoicesKey,
-              let saved = UserDefaults.standard.array(forKey: key) as? [Int],
-              saved.count == definition.layoutOptions.count else { return nil }
+            let saved = UserDefaults.standard.array(forKey: key) as? [Int],
+            saved.count == definition.layoutOptions.count
+        else { return nil }
         return saved
     }
 
     /// Reads the layout options the keyboard stores (VIA keeps them on the board, so they follow it between computers).
     private func readLayoutOptions() async {
         guard let client, let definition, !definition.layoutOptions.isEmpty,
-              let packed = try? await client.layoutOptions() else { return }
+            let packed = try? await client.layoutOptions()
+        else { return }
         let counts = definition.layoutOptions.map(\.choices.count)
         let choices = LayoutOptionPacking.unpack(packed, counts: counts)
         if zip(choices, counts).allSatisfy({ $0 < $1 }) {
@@ -860,9 +875,10 @@ final class KeyboardStore {
         for (slot, code) in encoderCodes {
             encoders["\(slot.layer).\(slot.id).\(slot.clockwise ? "cw" : "ccw")"] = Keycodes.hex(code)
         }
-        return KeymapBackupDocument(backup: KeymapBackup(
-            keyboard: connected.name, vendorID: connected.vendorID, productID: connected.productID,
-            rows: rows, cols: cols, layers: layers, encoders: encoders))
+        return KeymapBackupDocument(
+            backup: KeymapBackup(
+                keyboard: connected.name, vendorID: connected.vendorID, productID: connected.productID,
+                rows: rows, cols: cols, layers: layers, encoders: encoders))
     }
 
     func backupExported(_ result: Result<URL, Error>) {
@@ -893,8 +909,9 @@ final class KeyboardStore {
             for (key, value) in backup.encoders ?? [:] {
                 let parts = key.split(separator: ".")
                 guard parts.count == 3, let layer = Int(parts[0]), let id = Int(parts[1]),
-                      layer < layerCount, id < encoderCount,
-                      let code = Keycodes.parseKeycode(value) else { continue }
+                    layer < layerCount, id < encoderCount,
+                    let code = Keycodes.parseKeycode(value)
+                else { continue }
                 encoderWrites.append((EncoderSlot(layer: layer, id: id, clockwise: parts[2] == "cw"), code))
             }
             let keycodes = codes

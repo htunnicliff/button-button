@@ -41,10 +41,12 @@ private struct SettingsView: View {
     var body: some View {
         Form {
             Toggle("Download layouts from VIA's library", isOn: $downloadLayouts)
-            Text("When a keyboard connects and KeyTuner has no layout for it, look it up in VIA's public library at usevia.app. Only the keyboard's vendor and product IDs are sent.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "When a keyboard connects and KeyTuner has no layout for it, look it up in VIA's public library at usevia.app. Only the keyboard's vendor and product IDs are sent."
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .formStyle(.grouped)
         .frame(width: 440)

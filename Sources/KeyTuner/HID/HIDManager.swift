@@ -33,20 +33,27 @@ final class HIDManager: @unchecked Sendable {
         IOHIDManagerSetDeviceMatching(manager, matching as CFDictionary)
 
         let context = Unmanaged.passUnretained(self).toOpaque()
-        IOHIDManagerRegisterDeviceMatchingCallback(manager, { context, _, _, device in
-            guard let context else { return }
-            Unmanaged<HIDManager>.fromOpaque(context).takeUnretainedValue().deviceAdded(device)
-        }, context)
-        IOHIDManagerRegisterDeviceRemovalCallback(manager, { context, _, _, device in
-            guard let context else { return }
-            Unmanaged<HIDManager>.fromOpaque(context).takeUnretainedValue().deviceRemoved(device)
-        }, context)
+        IOHIDManagerRegisterDeviceMatchingCallback(
+            manager,
+            { context, _, _, device in
+                guard let context else { return }
+                Unmanaged<HIDManager>.fromOpaque(context).takeUnretainedValue().deviceAdded(device)
+            }, context)
+        IOHIDManagerRegisterDeviceRemovalCallback(
+            manager,
+            { context, _, _, device in
+                guard let context else { return }
+                Unmanaged<HIDManager>.fromOpaque(context).takeUnretainedValue().deviceRemoved(device)
+            }, context)
 
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetCurrent(), CFRunLoopMode.defaultMode.rawValue)
         let status = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
         if status != kIOReturnSuccess {
             Log.hid.error("IOHIDManagerOpen failed: \(String(format: "0x%08X", status), privacy: .public)")
-            let message = String(format: "macOS didn't allow access to HID devices (0x%08X). Open System Settings → Privacy & Security → Input Monitoring, allow KeyTuner (or Terminal, if you started it with swift run), then relaunch.", status)
+            let message = String(
+                format:
+                    "macOS didn't allow access to HID devices (0x%08X). Open System Settings → Privacy & Security → Input Monitoring, allow KeyTuner (or Terminal, if you started it with swift run), then relaunch.",
+                status)
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated { self?.onError?(message) }
             }

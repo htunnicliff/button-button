@@ -121,8 +121,9 @@ struct KeyboardDefinition {
             throw DefinitionError.notJSON
         }
         guard let matrix = root["matrix"] as? [String: Any],
-              let rows = jsonInt(matrix["rows"]),
-              let cols = jsonInt(matrix["cols"]) else {
+            let rows = jsonInt(matrix["rows"]),
+            let cols = jsonInt(matrix["cols"])
+        else {
             throw DefinitionError.missingMatrix
         }
         // VIA addresses rows and columns with one byte each.
@@ -218,8 +219,9 @@ struct KeyboardDefinition {
             let selected = choice(for: group)
             let all = keys + anchorKeys
             guard selected != 0,
-                  let base = anchor(all.filter { $0.optionGroup == group && $0.optionChoice == 0 }),
-                  let chosen = anchor(all.filter { $0.optionGroup == group && $0.optionChoice == selected }) else { continue }
+                let base = anchor(all.filter { $0.optionGroup == group && $0.optionChoice == 0 }),
+                let chosen = anchor(all.filter { $0.optionGroup == group && $0.optionChoice == selected })
+            else { continue }
             offsets[group] = (base.x - chosen.x, base.y - chosen.y)
         }
 
@@ -233,13 +235,13 @@ struct KeyboardDefinition {
                     dy = offset.1
                 }
             }
-            let centre = rotatePoint(key.x + dx + key.w / 2, key.y + dy + key.h / 2,
-                                     originX: key.rx, originY: key.ry, degrees: key.r)
+            let centre = rotatePoint(
+                key.x + dx + key.w / 2, key.y + dy + key.h / 2,
+                originX: key.rx, originY: key.ry, degrees: key.r)
             return PlacedKey(id: key.id, row: key.row, col: key.col, w: key.w, h: key.h, r: key.r, cx: centre.0, cy: centre.1)
         }
     }
 }
-
 
 /// Reads VIA's compiled layout format: keys are objects with row, col, x, y, w, h, r, rx, ry already resolved.
 /// Knob positions carry "ei" (encoder index) and decals "d"; option keys are grouped by option and choice.

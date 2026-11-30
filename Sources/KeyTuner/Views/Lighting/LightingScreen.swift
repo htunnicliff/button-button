@@ -10,13 +10,16 @@ struct LightingScreen: View {
                     VStack(alignment: .leading, spacing: 20) {
                         LightingPreview(model: LightingModel(store: store))
                         ForEach(store.lightingSections, id: \.self) { section in
-                            LightingSection(title: section,
-                                            controls: store.lightingControls.filter { $0.section == section })
+                            LightingSection(
+                                title: section,
+                                controls: store.lightingControls.filter { $0.section == section })
                         }
-                        Label("Changes are sent to the keyboard and saved as you make them. Effect names come from the VIA JSON when it has them; otherwise they're QMK's defaults and may not match your firmware exactly.",
-                              systemImage: "info.circle")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
+                        Label(
+                            "Changes are sent to the keyboard and saved as you make them. Effect names come from the VIA JSON when it has them; otherwise they're QMK's defaults and may not match your firmware exactly.",
+                            systemImage: "info.circle"
+                        )
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                     }
                     .padding(24)
                     .frame(maxWidth: 880)
@@ -26,7 +29,9 @@ struct LightingScreen: View {
                 ContentUnavailableView {
                     Label("No Lighting Controls", systemImage: "lightbulb.slash")
                 } description: {
-                    Text("The keyboard didn't answer any lighting requests. Load the keyboard's VIA JSON so KeyTuner knows which lighting controls the firmware has, then reload.")
+                    Text(
+                        "The keyboard didn't answer any lighting requests. Load the keyboard's VIA JSON so KeyTuner knows which lighting controls the firmware has, then reload."
+                    )
                 } actions: {
                     Button("Load VIA JSON…") { store.fileDialog = .loadDefinition }
                     Button("Reload") { Task { await store.reloadAll() } }
@@ -63,7 +68,8 @@ struct ControlValue {
     }
 
     func set(_ value: Int, send: Bool) {
-        let encoded: [UInt8] = control.byteCount == 2
+        let encoded: [UInt8] =
+            control.byteCount == 2
             ? [UInt8(truncatingIfNeeded: value >> 8), UInt8(truncatingIfNeeded: value)]
             : [UInt8(clamping: value)]
         store.updateLighting(control, encoded, send: send)
@@ -139,13 +145,15 @@ private struct LightingPreview: View {
                     .help("An approximation drawn by KeyTuner; your keyboard's firmware has the final say")
             }
 
-            EffectCanvas(effect: LightingEffect(name: model.effectName),
-                         hue: model.hue, saturation: model.saturation,
-                         brightness: model.brightness, speed: model.speed)
-                .frame(height: 150)
-                .padding(14)
-                .background(Color.black.opacity(0.85), in: .rect(cornerRadius: 14, style: .continuous))
-                .accessibilityLabel("Lighting preview")
+            EffectCanvas(
+                effect: LightingEffect(name: model.effectName),
+                hue: model.hue, saturation: model.saturation,
+                brightness: model.brightness, speed: model.speed
+            )
+            .frame(height: 150)
+            .padding(14)
+            .background(Color.black.opacity(0.85), in: .rect(cornerRadius: 14, style: .continuous))
+            .accessibilityLabel("Lighting preview")
         }
         .padding(18)
         .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
@@ -188,13 +196,13 @@ private struct LightingSection: View {
     }
 }
 
-private extension MenuControl {
-    var isColor: Bool {
+extension MenuControl {
+    fileprivate var isColor: Bool {
         if case .color = kind { return true }
         return false
     }
 
-    var isLargeDropdown: Bool {
+    fileprivate var isLargeDropdown: Bool {
         if case .dropdown(let options) = kind { return options.count > 8 }
         return false
     }
@@ -324,16 +332,21 @@ struct HueSaturationWheel: View {
             let size = min(geometry.size.width, geometry.size.height)
             let radius = size / 2
             let angle = hue * 2 * .pi
-            let thumb = CGPoint(x: radius + cos(angle) * saturation * radius,
-                                y: radius + sin(angle) * saturation * radius)
+            let thumb = CGPoint(
+                x: radius + cos(angle) * saturation * radius,
+                y: radius + sin(angle) * saturation * radius)
 
             ZStack {
                 Circle()
-                    .fill(AngularGradient(colors: (0...12).map { Color(hue: Double($0) / 12, saturation: 1, brightness: 1) },
-                                          center: .center))
+                    .fill(
+                        AngularGradient(
+                            colors: (0...12).map { Color(hue: Double($0) / 12, saturation: 1, brightness: 1) },
+                            center: .center))
                 Circle()
-                    .fill(RadialGradient(colors: [.white, .white.opacity(0)], center: .center,
-                                         startRadius: 0, endRadius: radius))
+                    .fill(
+                        RadialGradient(
+                            colors: [.white, .white.opacity(0)], center: .center,
+                            startRadius: 0, endRadius: radius))
                 Circle().strokeBorder(Color.primary.opacity(0.12))
 
                 Circle()
@@ -431,14 +444,16 @@ private struct EffectTile: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 7) {
-                EffectCanvas(effect: LightingEffect(name: name),
-                             hue: model.hue, saturation: model.saturation,
-                             brightness: 1, speed: model.speed,
-                             isAnimating: isHovered || isSelected,
-                             keyGap: 1.5, cornerRadius: 1.5)
-                    .frame(height: 38)
-                    .padding(6)
-                    .background(Color.black.opacity(0.85), in: .rect(cornerRadius: 7))
+                EffectCanvas(
+                    effect: LightingEffect(name: name),
+                    hue: model.hue, saturation: model.saturation,
+                    brightness: 1, speed: model.speed,
+                    isAnimating: isHovered || isSelected,
+                    keyGap: 1.5, cornerRadius: 1.5
+                )
+                .frame(height: 38)
+                .padding(6)
+                .background(Color.black.opacity(0.85), in: .rect(cornerRadius: 7))
                 Text(name)
                     .font(.callout.weight(isSelected ? .semibold : .regular))
                     .lineLimit(1)
@@ -448,8 +463,10 @@ private struct EffectTile: View {
             }
             .padding(7)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.08 : 0.04),
-                        in: .rect(cornerRadius: 11))
+            .background(
+                isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.08 : 0.04),
+                in: .rect(cornerRadius: 11)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

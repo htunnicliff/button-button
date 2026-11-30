@@ -60,8 +60,9 @@ enum MenuParser {
         let label = dict["label"] as? String ?? ""
 
         if let type = dict["type"] as? String,
-           let content = dict["content"] as? [Any],
-           let identifier = content.first as? String, identifier.hasPrefix("id_") {
+            let content = dict["content"] as? [Any],
+            let identifier = content.first as? String, identifier.hasPrefix("id_")
+        {
             if var control = makeControl(type: type, label: label, section: section, content: content, options: dict["options"]) {
                 control.identifier = identifier
                 control.showIf = dict["showIf"] as? String
@@ -117,8 +118,9 @@ enum MenuParser {
         default:
             return nil
         }
-        return MenuControl(section: section, label: label.isEmpty ? "Value \(valueID)" : label,
-                           kind: kind, channel: channel, valueID: valueID, extra: Array(extra))
+        return MenuControl(
+            section: section, label: label.isEmpty ? "Value \(valueID)" : label,
+            kind: kind, channel: channel, valueID: valueID, extra: Array(extra))
     }
 
     /// VIA's stock menus, used when a definition names them ("qmk_rgb_matrix") or has none at all.
@@ -135,10 +137,12 @@ enum MenuParser {
             return backlightControls + rgbControls(channel: 2, prefix: "id_qmk_rgblight", section: "Underglow", effects: rgbLightEffects)
         case "qmk_audio":
             return [
-                MenuControl(section: "Audio", label: "Audio", kind: .toggle(off: 0, on: 1), channel: 4, valueID: 1, extra: [],
-                            identifier: "id_qmk_audio_enable"),
-                MenuControl(section: "Audio", label: "Clicky Sounds", kind: .toggle(off: 0, on: 1), channel: 4, valueID: 2, extra: [],
-                            identifier: "id_qmk_audio_clicky_enable"),
+                MenuControl(
+                    section: "Audio", label: "Audio", kind: .toggle(off: 0, on: 1), channel: 4, valueID: 1, extra: [],
+                    identifier: "id_qmk_audio_enable"),
+                MenuControl(
+                    section: "Audio", label: "Clicky Sounds", kind: .toggle(off: 0, on: 1), channel: 4, valueID: 2, extra: [],
+                    identifier: "id_qmk_audio_clicky_enable"),
             ]
         default:
             return []
@@ -149,25 +153,31 @@ enum MenuParser {
     static let probeOrder = ["qmk_rgb_matrix", "qmk_rgblight", "qmk_backlight", "qmk_audio"]
 
     private static let backlightControls = [
-        MenuControl(section: "Backlight", label: "Brightness", kind: .range(min: 0, max: 255), channel: 1, valueID: 1, extra: [],
-                    identifier: "id_qmk_backlight_brightness"),
-        MenuControl(section: "Backlight", label: "Effect",
-                    kind: .dropdown([MenuOption(label: "Off", value: 0), MenuOption(label: "Breathing", value: 1)]),
-                    channel: 1, valueID: 2, extra: [], identifier: "id_qmk_backlight_effect"),
+        MenuControl(
+            section: "Backlight", label: "Brightness", kind: .range(min: 0, max: 255), channel: 1, valueID: 1, extra: [],
+            identifier: "id_qmk_backlight_brightness"),
+        MenuControl(
+            section: "Backlight", label: "Effect",
+            kind: .dropdown([MenuOption(label: "Off", value: 0), MenuOption(label: "Breathing", value: 1)]),
+            channel: 1, valueID: 2, extra: [], identifier: "id_qmk_backlight_effect"),
     ]
 
     static func rgbControls(channel: UInt8, prefix: String, section: String, effects: [String]) -> [MenuControl] {
         let effectID = "\(prefix)_effect"
         return [
-            MenuControl(section: section, label: "Brightness", kind: .range(min: 0, max: 255), channel: channel, valueID: 1, extra: [],
-                        identifier: "\(prefix)_brightness"),
-            MenuControl(section: section, label: "Effect",
-                        kind: .dropdown(effects.enumerated().map { MenuOption(label: $0.element, value: $0.offset) }),
-                        channel: channel, valueID: 2, extra: [], identifier: effectID),
-            MenuControl(section: section, label: "Effect Speed", kind: .range(min: 0, max: 255), channel: channel, valueID: 3, extra: [],
-                        identifier: "\(prefix)_effect_speed", showIf: "{\(effectID)} != 0"),
-            MenuControl(section: section, label: "Color", kind: .color, channel: channel, valueID: 4, extra: [],
-                        identifier: "\(prefix)_color", showIf: "{\(effectID)} != 0"),
+            MenuControl(
+                section: section, label: "Brightness", kind: .range(min: 0, max: 255), channel: channel, valueID: 1, extra: [],
+                identifier: "\(prefix)_brightness"),
+            MenuControl(
+                section: section, label: "Effect",
+                kind: .dropdown(effects.enumerated().map { MenuOption(label: $0.element, value: $0.offset) }),
+                channel: channel, valueID: 2, extra: [], identifier: effectID),
+            MenuControl(
+                section: section, label: "Effect Speed", kind: .range(min: 0, max: 255), channel: channel, valueID: 3, extra: [],
+                identifier: "\(prefix)_effect_speed", showIf: "{\(effectID)} != 0"),
+            MenuControl(
+                section: section, label: "Color", kind: .color, channel: channel, valueID: 4, extra: [],
+                identifier: "\(prefix)_color", showIf: "{\(effectID)} != 0"),
         ]
     }
 
@@ -198,14 +208,17 @@ enum MenuParser {
             controls = controls.map { control in
                 guard control.channel == channel, control.valueID == 2, case .dropdown = control.kind else { return control }
                 var updated = control
-                updated = MenuControl(section: control.section, label: control.label,
-                                      kind: .dropdown(effects.enumerated().map { MenuOption(label: $0.element, value: $0.offset) }),
-                                      channel: control.channel, valueID: control.valueID, extra: control.extra,
-                                      identifier: control.identifier, showIf: control.showIf)
+                updated = MenuControl(
+                    section: control.section, label: control.label,
+                    kind: .dropdown(effects.enumerated().map { MenuOption(label: $0.element, value: $0.offset) }),
+                    channel: control.channel, valueID: control.valueID, extra: control.extra,
+                    identifier: control.identifier, showIf: control.showIf)
                 return updated
             }
         }
-        if let effects = names("effects") { replaceEffects(channel: base == "qmk_backlight_rgblight" ? 2 : (base == "qmk_rgb_matrix" ? 3 : 2), with: effects) }
+        if let effects = names("effects") {
+            replaceEffects(channel: base == "qmk_backlight_rgblight" ? 2 : (base == "qmk_rgb_matrix" ? 3 : 2), with: effects)
+        }
         if let underglow = names("underglowEffects") { replaceEffects(channel: 2, with: underglow) }
         return controls
     }
@@ -235,7 +248,10 @@ enum ShowIfCondition {
     }
 
     private enum Token: Equatable {
-        case number(Int), identifier(String), op(String), open, close
+        case number(Int)
+        case identifier(String)
+        case op(String)
+        case open, close
     }
 
     private static func tokenize(_ text: String) -> [Token]? {
@@ -244,7 +260,10 @@ enum ShowIfCondition {
         var index = 0
         while index < chars.count {
             let char = chars[index]
-            if char.isWhitespace { index += 1; continue }
+            if char.isWhitespace {
+                index += 1
+                continue
+            }
             if char == "{" {
                 guard let close = chars[index...].firstIndex(of: "}") else { return nil }
                 tokens.append(.identifier(String(chars[(index + 1)..<close]).trimmingCharacters(in: .whitespaces)))
@@ -257,15 +276,19 @@ enum ShowIfCondition {
                 tokens.append(.number(value))
                 index = end
             } else if char == "(" {
-                tokens.append(.open); index += 1
+                tokens.append(.open)
+                index += 1
             } else if char == ")" {
-                tokens.append(.close); index += 1
+                tokens.append(.close)
+                index += 1
             } else {
                 let two = index + 1 < chars.count ? String(chars[index...index + 1]) : ""
                 if ["==", "!=", "<=", ">=", "&&", "||"].contains(two) {
-                    tokens.append(.op(two)); index += 2
+                    tokens.append(.op(two))
+                    index += 2
                 } else if ["<", ">", "!"].contains(String(char)) {
-                    tokens.append(.op(String(char))); index += 1
+                    tokens.append(.op(String(char)))
+                    index += 1
                 } else {
                     return nil
                 }

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import KeyTuner
 
 struct DefinitionFormatTests {
@@ -8,16 +9,17 @@ struct DefinitionFormatTests {
     }
 
     @Test func compiledLayoutFromVIALibrary() throws {
-        let definition = try parse("""
-        {"name": "Compiled", "vendorProductId": 875825568, "matrix": {"rows": 1, "cols": 3},
-         "layouts": {"labels": ["Split"],
-                     "keys": [{"row": 0, "col": 0, "x": 0, "y": 0, "w": 1, "h": 1, "r": 0, "rx": 0, "ry": 0},
-                              {"row": 0, "col": 9, "x": 5, "y": 0, "ei": 0},
-                              {"row": 0, "col": 1, "x": 1, "y": 0, "d": true}],
-                     "optionKeys": {"0": {"0": [{"row": 0, "col": 1, "x": 1, "y": 0, "w": 2}],
-                                          "1": [{"row": 0, "col": 1, "x": 1, "y": 2}, {"row": 0, "col": 2, "x": 2, "y": 2}]}}},
-         "menus": ["qmk_rgblight"]}
-        """)
+        let definition = try parse(
+            """
+            {"name": "Compiled", "vendorProductId": 875825568, "matrix": {"rows": 1, "cols": 3},
+             "layouts": {"labels": ["Split"],
+                         "keys": [{"row": 0, "col": 0, "x": 0, "y": 0, "w": 1, "h": 1, "r": 0, "rx": 0, "ry": 0},
+                                  {"row": 0, "col": 9, "x": 5, "y": 0, "ei": 0},
+                                  {"row": 0, "col": 1, "x": 1, "y": 0, "d": true}],
+                         "optionKeys": {"0": {"0": [{"row": 0, "col": 1, "x": 1, "y": 0, "w": 2}],
+                                              "1": [{"row": 0, "col": 1, "x": 1, "y": 2}, {"row": 0, "col": 2, "x": 2, "y": 2}]}}},
+             "menus": ["qmk_rgblight"]}
+            """)
         #expect(definition.vendorID == 0x3434)
         #expect(definition.productID == 0x09A0)
         #expect(definition.encoderCount == 1, "ei marks a knob, not a key")
@@ -31,13 +33,15 @@ struct DefinitionFormatTests {
         #expect(!none.hasLighting)
         #expect(none.menuControls.isEmpty)
 
-        let backlight = try parse(#"{"matrix": {"rows": 1, "cols": 1}, "layouts": {"keymap": [["0,0"]]}, "lighting": "qmk_backlight_rgblight"}"#)
+        let backlight = try parse(
+            #"{"matrix": {"rows": 1, "cols": 1}, "layouts": {"keymap": [["0,0"]]}, "lighting": "qmk_backlight_rgblight"}"#)
         #expect(Set(backlight.menuControls.map(\.channel)) == [1, 2])
 
-        let custom = try parse("""
-        {"matrix": {"rows": 1, "cols": 1}, "layouts": {"keymap": [["0,0"]]},
-         "lighting": {"extends": "qmk_rgblight", "effects": [["Off", 0], ["Solid", 1], ["Party", 3]]}}
-        """)
+        let custom = try parse(
+            """
+            {"matrix": {"rows": 1, "cols": 1}, "layouts": {"keymap": [["0,0"]]},
+             "lighting": {"extends": "qmk_rgblight", "effects": [["Off", 0], ["Solid", 1], ["Party", 3]]}}
+            """)
         guard case .dropdown(let options)? = custom.menuControls.first(where: { $0.valueID == 2 })?.kind else {
             Issue.record("expected an effect dropdown")
             return

@@ -69,6 +69,15 @@ KEYTUNER_CORPUS=1 swift test --filter DefinitionCorpusTests
 
 Add `KEYTUNER_VIA_KEYBOARDS=/path/to/the-via/keyboards` to include the source definitions from a local checkout.
 
+## Formatting
+
+The code is formatted with swift-format, which ships with the Swift toolchain. `.swift-format` holds the rules and `.editorconfig` the editor basics.
+
+```bash
+swift format lint --recursive Sources Tests          # check
+swift format format --in-place --recursive Sources Tests  # fix
+```
+
 ## Licenses
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for code KeyTuner borrows from (kle-serial, MIT) and how it relates to QMK and VIA.

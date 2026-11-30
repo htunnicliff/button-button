@@ -162,15 +162,18 @@ final class VIAClient: @unchecked Sendable {
         var offset = 0
         while offset < bytes.count {
             let size = min(VIAClient.chunk, bytes.count - offset)
-            let packet = [VIACommand.setKeymapBuffer, VIAClient.hi(offset), VIAClient.lo(offset), UInt8(size)] + bytes[offset..<(offset + size)]
+            let packet =
+                [VIACommand.setKeymapBuffer, VIAClient.hi(offset), VIAClient.lo(offset), UInt8(size)] + bytes[offset..<(offset + size)]
             try await send(packet)
             offset += size
         }
     }
 
     func setKeycode(layer: Int, row: Int, col: Int, keycode: UInt16) async throws {
-        try await send([VIACommand.setKeycode, VIAClient.byte(layer, "Layer"), VIAClient.byte(row, "Row"), VIAClient.byte(col, "Column"),
-                        UInt8(truncatingIfNeeded: keycode >> 8), UInt8(truncatingIfNeeded: keycode)])
+        try await send([
+            VIACommand.setKeycode, VIAClient.byte(layer, "Layer"), VIAClient.byte(row, "Row"), VIAClient.byte(col, "Column"),
+            UInt8(truncatingIfNeeded: keycode >> 8), UInt8(truncatingIfNeeded: keycode),
+        ])
     }
 
     func resetKeymap() async throws {
@@ -180,13 +183,16 @@ final class VIAClient: @unchecked Sendable {
     // MARK: Rotary encoder (the knob)
 
     func encoderKeycode(layer: Int, id: Int, clockwise: Bool) async throws -> UInt16 {
-        let reply = try await send([VIACommand.getEncoder, VIAClient.byte(layer, "Layer"), VIAClient.byte(id, "Encoder"), clockwise ? 1 : 0], echo: 4)
+        let reply = try await send(
+            [VIACommand.getEncoder, VIAClient.byte(layer, "Layer"), VIAClient.byte(id, "Encoder"), clockwise ? 1 : 0], echo: 4)
         return UInt16(reply[4]) << 8 | UInt16(reply[5])
     }
 
     func setEncoderKeycode(layer: Int, id: Int, clockwise: Bool, keycode: UInt16) async throws {
-        try await send([VIACommand.setEncoder, VIAClient.byte(layer, "Layer"), VIAClient.byte(id, "Encoder"), clockwise ? 1 : 0,
-                        UInt8(truncatingIfNeeded: keycode >> 8), UInt8(truncatingIfNeeded: keycode)])
+        try await send([
+            VIACommand.setEncoder, VIAClient.byte(layer, "Layer"), VIAClient.byte(id, "Encoder"), clockwise ? 1 : 0,
+            UInt8(truncatingIfNeeded: keycode >> 8), UInt8(truncatingIfNeeded: keycode),
+        ])
     }
 
     // MARK: Lighting and other "custom" values
@@ -238,7 +244,8 @@ final class VIAClient: @unchecked Sendable {
         var offset = 0
         while offset < bytes.count {
             let length = min(VIAClient.chunk, bytes.count - offset)
-            let packet = [VIACommand.macroSetBuffer, VIAClient.hi(offset), VIAClient.lo(offset), UInt8(length)] + bytes[offset..<(offset + length)]
+            let packet =
+                [VIACommand.macroSetBuffer, VIAClient.hi(offset), VIAClient.lo(offset), UInt8(length)] + bytes[offset..<(offset + length)]
             try await send(packet)
             offset += length
         }

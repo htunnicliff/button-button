@@ -52,9 +52,11 @@ struct KnobDial: View {
         .frame(width: dialSize, height: dialSize)
         .contentShape(Circle())
         .gesture(turnGesture)
-        .simultaneousGesture(SpatialTapGesture().onEnded { value in
-            select(clockwise: value.location.x > dialSize / 2)
-        })
+        .simultaneousGesture(
+            SpatialTapGesture().onEnded { value in
+                select(clockwise: value.location.x > dialSize / 2)
+            }
+        )
         .help("Click a side, or drag to turn the knob, to choose a direction")
         .accessibilityElement()
         .accessibilityLabel(store.encoderCount > 1 ? "Knob \(id + 1)" : "Knob")
@@ -93,18 +95,22 @@ struct KnobDial: View {
             select(clockwise: clockwise)
         } label: {
             VStack(spacing: 6) {
-                KeyCapView(label: code.map { store.label(for: $0) } ?? "–",
-                           kind: code.map(KeycodeKind.init) ?? .empty,
-                           isSelected: selectedSide == clockwise,
-                           fontSize: 12,
-                           isDropTarget: dropTarget == clockwise,
-                           flashID: flash)
-                    .frame(width: 64, height: 56)
-                Label(clockwise ? "Turn right" : "Turn left",
-                      systemImage: clockwise ? "arrow.clockwise" : "arrow.counterclockwise")
-                    .labelStyle(.titleAndIcon)
-                    .font(.caption)
-                    .foregroundStyle(selectedSide == clockwise ? Color.accentColor : .secondary)
+                KeyCapView(
+                    label: code.map { store.label(for: $0) } ?? "–",
+                    kind: code.map(KeycodeKind.init) ?? .empty,
+                    isSelected: selectedSide == clockwise,
+                    fontSize: 12,
+                    isDropTarget: dropTarget == clockwise,
+                    flashID: flash
+                )
+                .frame(width: 64, height: 56)
+                Label(
+                    clockwise ? "Turn right" : "Turn left",
+                    systemImage: clockwise ? "arrow.clockwise" : "arrow.counterclockwise"
+                )
+                .labelStyle(.titleAndIcon)
+                .font(.caption)
+                .foregroundStyle(selectedSide == clockwise ? Color.accentColor : .secondary)
             }
         }
         .buttonStyle(.plain)
@@ -132,8 +138,9 @@ private struct DirectionArc: Shape {
         let start: Double = clockwise ? -50 : 230
         let end: Double = clockwise ? 50 : 130
         var path = Path()
-        path.addArc(center: center, radius: radius,
-                    startAngle: .degrees(start), endAngle: .degrees(end), clockwise: !clockwise)
+        path.addArc(
+            center: center, radius: radius,
+            startAngle: .degrees(start), endAngle: .degrees(end), clockwise: !clockwise)
 
         // Arrowhead at the end of the arc, pointing along the direction of travel.
         let tip = CGPoint(x: center.x + radius * cos(end * .pi / 180), y: center.y + radius * sin(end * .pi / 180))
@@ -154,9 +161,12 @@ private struct KnurledKnob: View {
         ZStack {
             Circle()
                 .fill(
-                    AngularGradient(colors: [.gray.opacity(0.55), .white.opacity(0.9), .gray.opacity(0.5),
-                                             .white.opacity(0.8), .gray.opacity(0.55)],
-                                    center: .center)
+                    AngularGradient(
+                        colors: [
+                            .gray.opacity(0.55), .white.opacity(0.9), .gray.opacity(0.5),
+                            .white.opacity(0.8), .gray.opacity(0.55),
+                        ],
+                        center: .center)
                 )
                 .overlay(Circle().strokeBorder(Color.black.opacity(0.18), lineWidth: 1))
                 .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
@@ -171,8 +181,11 @@ private struct KnurledKnob: View {
             }
 
             Circle()
-                .fill(RadialGradient(colors: [.white.opacity(0.95), .gray.opacity(0.35)],
-                                     center: .init(x: 0.4, y: 0.35), startRadius: 2, endRadius: 40))
+                .fill(
+                    RadialGradient(
+                        colors: [.white.opacity(0.95), .gray.opacity(0.35)],
+                        center: .init(x: 0.4, y: 0.35), startRadius: 2, endRadius: 40)
+                )
                 .padding(12)
 
             Capsule()
