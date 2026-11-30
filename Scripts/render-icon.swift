@@ -1,4 +1,4 @@
-// Renders KeyTuner's app icon to a 1024×1024 PNG.
+// Renders ButtonButton's app icon: a "K" keycap lit from beneath by a rainbow underglow.
 // Usage: swift Scripts/render-icon.swift <output.png>
 //        swift Scripts/render-icon.swift --layers <folder>
 // Scripts/make-icon.sh turns the PNG into Resources/AppIcon.icns, and the layers into
@@ -10,17 +10,28 @@ import SwiftUI
 /// Follows the macOS icon grid: an 824-point rounded square centred on a 1024-point canvas.
 struct AppIcon: View {
     /// Which part to draw: the whole flat icon, or one Icon Composer layer (no background tile).
-    enum Part { case full, keycap, dial }
+    enum Part { case full, glow, keycap }
 
     var part: Part = .full
     private let canvas: CGFloat = 1024
     private let tile: CGFloat = 824
 
+    /// The keycap's footprint on the tile, and where it sits.
+    private let capSize = CGSize(width: 470, height: 440)
+    private let capOffset = CGSize(width: 0, height: -28)
+
+    private static let rainbow: [Color] = [
+        Color(red: 1.00, green: 0.23, blue: 0.36), Color(red: 1.00, green: 0.58, blue: 0.13),
+        Color(red: 1.00, green: 0.86, blue: 0.20), Color(red: 0.25, green: 0.90, blue: 0.45),
+        Color(red: 0.16, green: 0.78, blue: 1.00), Color(red: 0.36, green: 0.42, blue: 1.00),
+        Color(red: 0.78, green: 0.34, blue: 1.00),
+    ]
+
     var body: some View {
         switch part {
         case .full: fullIcon
-        case .keycap: layer { placedKeycap }
-        case .dial: layer { placedDial }
+        case .glow: layer { glow }
+        case .keycap: layer { keycap }
         }
     }
 
@@ -32,42 +43,24 @@ struct AppIcon: View {
             .frame(width: canvas, height: canvas)
     }
 
-    private var placedKeycap: some View {
-        keycap
-            .frame(width: 440, height: 418)
-            .rotationEffect(.degrees(-9))
-            .offset(x: -78, y: -70)
-    }
-
-    private var placedDial: some View {
-        dial
-            .frame(width: 356, height: 356)
-            .offset(x: 148, y: 150)
-    }
-
     private var fullIcon: some View {
         ZStack {
             tileShape
                 .fill(
                     LinearGradient(
-                        colors: [
-                            Color(red: 0.30, green: 0.32, blue: 0.93),
-                            Color(red: 0.11, green: 0.09, blue: 0.36),
-                        ],
+                        colors: [Color(red: 0.11, green: 0.10, blue: 0.24), Color(red: 0.03, green: 0.03, blue: 0.08)],
                         startPoint: .top, endPoint: .bottom)
                 )
-                .overlay {
-                    tileShape.fill(
-                        RadialGradient(
-                            colors: [.white.opacity(0.28), .clear],
-                            center: UnitPoint(x: 0.3, y: 0.1), startRadius: 0, endRadius: 560))
-                }
-                .overlay { tileShape.strokeBorder(.white.opacity(0.18), lineWidth: 3) }
+                .overlay { tileShape.strokeBorder(.white.opacity(0.12), lineWidth: 3) }
                 .frame(width: tile, height: tile)
                 .shadow(color: .black.opacity(0.35), radius: 24, y: 14)
 
-            placedKeycap
-            placedDial
+            ZStack {
+                glow
+                keycap
+            }
+            .frame(width: tile, height: tile)
+            .clipShape(tileShape)
         }
         .frame(width: canvas, height: canvas)
     }
@@ -76,93 +69,96 @@ struct AppIcon: View {
         RoundedRectangle(cornerRadius: 185, style: .continuous)
     }
 
-    // A keycap seen from above: a darker skirt and a dished top face.
+    // MARK: Underglow
+
+    /// Light spilling out from under the keycap onto the surface, like an LED strip under a key: a wide soft
+    /// pool on the surface below, a brighter band right under the cap's base, and a hot rim along the bottom
+    /// edge. The rainbow runs left to right, and little light reaches above the cap.
+    private var glow: some View {
+        let rainbow = LinearGradient(colors: Self.rainbow, startPoint: .leading, endPoint: .trailing)
+        return ZStack {
+            Ellipse()
+                .fill(rainbow)
+                .frame(width: capSize.width * 1.45, height: capSize.height * 0.7)
+                .blur(radius: 80)
+                .opacity(0.75)
+                .offset(y: 200)
+            RoundedRectangle(cornerRadius: 96, style: .continuous)
+                .fill(rainbow)
+                .frame(width: capSize.width * 1.1, height: capSize.height * 0.9)
+                .blur(radius: 40)
+                .offset(y: 70)
+            Capsule()
+                .fill(rainbow)
+                .frame(width: capSize.width * 0.98, height: 60)
+                .blur(radius: 14)
+                .offset(y: capSize.height / 2 + 4)
+        }
+        .offset(capOffset)
+    }
+
+    // MARK: Keycap
+
+    /// A sculpted keycap seen slightly from above: a skirt that widens toward the bottom, a dished top
+    /// face, and a "K" legend.
     private var keycap: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 64, style: .continuous)
-                .fill(LinearGradient(colors: [Color(white: 0.80), Color(white: 0.58)], startPoint: .top, endPoint: .bottom))
-                .shadow(color: .black.opacity(0.45), radius: 30, y: 26)
-            RoundedRectangle(cornerRadius: 46, style: .continuous)
-                .fill(LinearGradient(colors: [.white, Color(white: 0.90)], startPoint: .top, endPoint: .bottom))
+            // Skirt (the sides), darker at the bottom where the glow meets it.
+            RoundedRectangle(cornerRadius: 86, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(white: 0.86), Color(white: 0.66), Color(white: 0.50)],
+                        startPoint: .top, endPoint: .bottom)
+                )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 46, style: .continuous)
+                    RoundedRectangle(cornerRadius: 86, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.25), lineWidth: 2)
+                }
+                .overlay {
+                    // The underglow catches the lower sides of the cap.
+                    RoundedRectangle(cornerRadius: 86, style: .continuous)
+                        .fill(LinearGradient(colors: Self.rainbow, startPoint: .leading, endPoint: .trailing))
+                        .mask(
+                            LinearGradient(
+                                colors: [.clear, .clear, .black.opacity(0.45)], startPoint: .top, endPoint: .bottom))
+                        .blendMode(.plusLighter)
+                }
+                .shadow(color: .black.opacity(0.55), radius: 18, y: 16)
+
+            // Top face, set in from the skirt and higher up, as on a real keycap.
+            RoundedRectangle(cornerRadius: 64, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(white: 1.0), Color(white: 0.93)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
+                .overlay {
+                    // The dish: slightly darker in the middle.
+                    RoundedRectangle(cornerRadius: 64, style: .continuous)
                         .fill(
                             RadialGradient(
-                                colors: [.black.opacity(0.07), .clear], center: .center,
-                                startRadius: 0, endRadius: 170))
+                                colors: [Color.black.opacity(0.07), .clear], center: .center, startRadius: 0,
+                                endRadius: 190))
                 }
-                .padding(.horizontal, 34)
-                .padding(.top, 22)
-                .padding(.bottom, 62)
-            // The legend: a row of tuning sliders.
-            HStack(alignment: .bottom, spacing: 30) {
-                slider(height: 150, knob: 0.35)
-                slider(height: 150, knob: 0.75)
-                slider(height: 150, knob: 0.5)
-            }
-            .offset(y: -20)
-        }
-    }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 64, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.9), lineWidth: 3)
+                }
+                .padding(.horizontal, 46)
+                .padding(.top, 26)
+                .padding(.bottom, 84)
 
-    private func slider(height: CGFloat, knob: CGFloat) -> some View {
-        ZStack(alignment: .top) {
-            Capsule()
-                .fill(Color(red: 0.22, green: 0.22, blue: 0.45).opacity(0.85))
-                .frame(width: 14, height: height)
-            Circle()
-                .fill(Color(red: 0.30, green: 0.32, blue: 0.93))
-                .frame(width: 42, height: 42)
-                .overlay(Circle().strokeBorder(.white, lineWidth: 6))
-                .offset(y: height * (1 - knob) - 21)
-        }
-        .frame(height: height)
-    }
-
-    // The knob: a knurled metal dial ringed by the lighting colours.
-    private var dial: some View {
-        ZStack {
-            Circle()
-                .trim(from: 0.06, to: 0.82)
-                .stroke(
-                    AngularGradient(
-                        colors: [.cyan, .blue, .purple, .pink, .orange, .yellow, .green, .cyan],
-                        center: .center),
-                    style: StrokeStyle(lineWidth: 30, lineCap: .round)
+            Text("K")
+                .font(.system(size: 230, weight: .heavy, design: .rounded))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Color(red: 0.20, green: 0.20, blue: 0.28), Color(red: 0.12, green: 0.12, blue: 0.18)],
+                        startPoint: .top, endPoint: .bottom)
                 )
-                .rotationEffect(.degrees(110))
-                .shadow(color: .cyan.opacity(0.6), radius: 18)
-            Group {
-                Circle()
-                    .fill(
-                        AngularGradient(
-                            colors: [
-                                Color(white: 0.55), .white, Color(white: 0.5), Color(white: 0.92),
-                                Color(white: 0.55),
-                            ], center: .center)
-                    )
-                    .shadow(color: .black.opacity(0.5), radius: 20, y: 14)
-                ForEach(0..<40, id: \.self) { index in
-                    Capsule()
-                        .fill(.black.opacity(0.22))
-                        .frame(width: 5, height: 22)
-                        .offset(y: -110)
-                        .rotationEffect(.degrees(Double(index) * 9))
-                }
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [.white, Color(white: 0.72)], center: UnitPoint(x: 0.38, y: 0.32),
-                            startRadius: 4, endRadius: 120)
-                    )
-                    .padding(40)
-                Capsule()
-                    .fill(Color(red: 0.30, green: 0.32, blue: 0.93))
-                    .frame(width: 14, height: 46)
-                    .offset(y: -62)
-                    .rotationEffect(.degrees(35))
-            }
-            .padding(44)
+                .offset(y: -30)
         }
+        .frame(width: capSize.width, height: capSize.height)
+        .offset(capOffset)
     }
 }
 
@@ -180,8 +176,8 @@ func render(_ part: AppIcon.Part = .full, to path: String) throws {
 let arguments = Array(CommandLine.arguments.dropFirst())
 try MainActor.assumeIsolated {
     if arguments.first == "--layers", arguments.count > 1 {
+        try render(.glow, to: arguments[1] + "/glow.png")
         try render(.keycap, to: arguments[1] + "/keycap.png")
-        try render(.dial, to: arguments[1] + "/dial.png")
     } else {
         try render(to: arguments.first ?? "AppIcon.png")
     }

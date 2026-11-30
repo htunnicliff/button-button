@@ -23,7 +23,7 @@ mkdir -p Resources
 iconutil -c icns "$ICONSET" -o Resources/AppIcon.icns
 echo "Wrote $(pwd)/Resources/AppIcon.icns"
 
-# Icon Composer document: the indigo tile is the fill; keycap and dial are layers.
+# Icon Composer document: the dark tile is the fill; the keycap (front) and its rainbow underglow are layers.
 ICON="Resources/AppIcon.icon"
 rm -rf "$ICON"
 mkdir -p "$ICON/Assets"
@@ -32,14 +32,14 @@ cat > "$ICON/icon.json" <<'JSON'
 {
   "fill" : {
     "linear-gradient" : [
-      "display-p3:0.30000,0.32000,0.93000,1.00000",
-      "display-p3:0.11000,0.09000,0.36000,1.00000"
+      "display-p3:0.11000,0.10000,0.24000,1.00000",
+      "display-p3:0.03000,0.03000,0.08000,1.00000"
     ]
   },
   "groups" : [
     {
       "layers" : [
-        { "glass" : true, "image-name" : "dial.png", "name" : "dial" }
+        { "glass" : false, "image-name" : "keycap.png", "name" : "keycap" }
       ],
       "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
       "specular" : true,
@@ -47,10 +47,10 @@ cat > "$ICON/icon.json" <<'JSON'
     },
     {
       "layers" : [
-        { "glass" : false, "image-name" : "keycap.png", "name" : "keycap" }
+        { "glass" : false, "image-name" : "glow.png", "name" : "underglow" }
       ],
-      "shadow" : { "kind" : "layer-color", "opacity" : 0.5 },
-      "specular" : true,
+      "shadow" : { "kind" : "none", "opacity" : 0 },
+      "specular" : false,
       "translucency" : { "enabled" : false, "value" : 0.5 }
     }
   ],

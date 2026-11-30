@@ -1,10 +1,10 @@
 # Third-party notices
 
-KeyTuner has no package dependencies. It links only Apple system frameworks (SwiftUI, AppKit, IOKit).
+ButtonButton has no package dependencies. It links only Apple system frameworks (SwiftUI, AppKit, IOKit).
 
 ## kle-serial
 
-`Sources/KeyTuner/Layout/KLEParser.swift` follows the position-tracking rules of kle-serial and copies its legend-alignment table (`labelMap`).
+`Sources/ButtonButton/Layout/KLEParser.swift` follows the position-tracking rules of kle-serial and copies its legend-alignment table (`labelMap`).
 
 - Project: https://github.com/ijprest/kle-serial
 - License: MIT
@@ -35,7 +35,7 @@ SOFTWARE.
 
 ## QMK and VIA (interoperability only)
 
-KeyTuner is an independent implementation. It contains no code from QMK Firmware (GPL-2.0-or-later), the VIA app (GPL-3.0), Vial (vial-gui and vial-qmk, GPL-2.0) or Keychron's QMK fork (GPL-2.0). To talk to keyboards it uses their protocols' public interfaces:
+ButtonButton is an independent implementation. It contains no code from QMK Firmware (GPL-2.0-or-later), the VIA app (GPL-3.0), Vial (vial-gui and vial-qmk, GPL-2.0) or Keychron's QMK fork (GPL-2.0). To talk to keyboards it uses their protocols' public interfaces:
 
 - VIA raw-HID command IDs, packet layout and layout-option packing (QMK `quantum/via.h`, the VIA app)
 - VIA's stock lighting menus (channels, value IDs and QMK's RGB Light effect names) and its `showIf` condition syntax
@@ -48,8 +48,8 @@ The KLE layout handling also follows how VIA's definition reader positions keys 
 
 ## Keyboard definitions
 
-No keyboard definitions are bundled. KeyTuner loads the JSON a person picks, downloads a keyboard's definition from VIA's public library (usevia.app) when asked or automatically (sending only the vendor and product id), or reads it from Vial firmware. Definitions are stored only on the person's Mac. The opt-in corpus tests download VIA's definitions at test time; none are committed.
+No keyboard definitions are bundled. ButtonButton loads the JSON a person picks, downloads a keyboard's definition from VIA's public library (usevia.app) when asked or automatically (sending only the vendor and product id), or reads it from Vial firmware. Definitions are stored only on the person's Mac. The opt-in corpus tests download VIA's definitions at test time; none are committed.
 
 ## Trademarks
 
-Keychron, VIA, Vial and QMK are names of their respective owners. KeyTuner isn't affiliated with or endorsed by them.
+Keychron, VIA, Vial and QMK are names of their respective owners. ButtonButton isn't affiliated with or endorsed by them.

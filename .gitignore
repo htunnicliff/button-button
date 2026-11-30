@@ -1,7 +1,7 @@
 .DS_Store
 /.build/
 /.swiftpm/
-/KeyTuner.app/
+/ButtonButton.app/
 *.xcodeproj/
 xcuserdata/
 /.vscode/

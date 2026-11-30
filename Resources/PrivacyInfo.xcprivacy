@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- KeyTuner doesn't track people or collect data. It talks to keyboards over USB and, when a
+    <!-- ButtonButton doesn't track people or collect data. It talks to keyboards over USB and, when a
          keyboard's layout is unknown, sends only the keyboard's vendor and product id to usevia.app. -->
     <key>NSPrivacyTracking</key>
     <false/>

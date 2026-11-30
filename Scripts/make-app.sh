@@ -1,11 +1,11 @@
 #!/bin/bash
-# Builds KeyTuner.app (release) in the repository root.
+# Builds ButtonButton.app (release) in the repository root.
 #
 # Signing:
 #   - By default the app is ad-hoc signed, which is enough to run it on this Mac.
 #   - To share it, set CODESIGN_IDENTITY to a "Developer ID Application: …" identity. The app is then
 #     signed with the Hardened Runtime and a secure timestamp, as notarization requires, and
-#     Scripts/notarize.sh can submit it. KeyTuner is not sandboxed (notarization doesn't need it).
+#     Scripts/notarize.sh can submit it. ButtonButton is not sandboxed (notarization doesn't need it).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,12 +22,12 @@ echo '["AppIntent","EntityQuery","AppEntity","TransientEntity","AppEnum","AppSho
 xcrun swift build -c release --scratch-path "$SCRATCH" \
     -Xswiftc -emit-const-values \
     -Xswiftc -Xfrontend -Xswiftc -const-gather-protocols-file -Xswiftc -Xfrontend -Xswiftc "$PWD/$PROTOCOLS"
-BIN="$(xcrun swift build -c release --scratch-path "$SCRATCH" --show-bin-path)/KeyTuner"
+BIN="$(xcrun swift build -c release --scratch-path "$SCRATCH" --show-bin-path)/ButtonButton"
 
-APP="KeyTuner.app"
+APP="ButtonButton.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/KeyTuner"
+cp "$BIN" "$APP/Contents/MacOS/ButtonButton"
 # Ship the third-party license notices inside the bundle (kle-serial's MIT license requires it).
 cp THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
 # Strings: compile the String Catalog into <language>.lproj/Localizable.strings for Bundle.main.
@@ -35,17 +35,17 @@ xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "
 # App Intents: Shortcuts and Siri only see the app's actions through Metadata.appintents, which Xcode
 # normally generates; do the same here from the sources and the compiler's constant values.
 find "$PWD/Sources" -name '*.swift' > "$SCRATCH/sources.txt"
-find "$SCRATCH" -name '*.swiftconstvalues' -path '*release*' > "$SCRATCH/constvalues.txt" 2>/dev/null || true
-find "$SCRATCH" -name '*.swiftconstvalues' -path '*Release*' >> "$SCRATCH/constvalues.txt" 2>/dev/null || true
+# Only this module's constants from the release build (stale files from other builds would confuse it).
+find "$SCRATCH" -name '*.swiftconstvalues' -path '*/ButtonButton.build/Release/*' > "$SCRATCH/constvalues.txt"
 TOOLCHAIN="$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")"
 if ! xcrun appintentsmetadataprocessor --output "$APP/Contents/Resources" --toolchain-dir "$TOOLCHAIN" \
-        --module-name KeyTuner --sdk-root "$(xcrun --show-sdk-path)" \
+        --module-name ButtonButton --sdk-root "$(xcrun --show-sdk-path)" \
         --xcode-version "$(xcodebuild -version | awk '/Build version/ { print $3 }')" \
         --platform-family macOS --deployment-target "$MINIMUM_MACOS" \
         --target-triple "$(uname -m)-apple-macos$MINIMUM_MACOS" \
         --source-file-list "$SCRATCH/sources.txt" --swift-const-vals-list "$SCRATCH/constvalues.txt" \
         --binary-file "$BIN" --force >"$SCRATCH/appintents.log" 2>&1; then
-    echo "App Intents metadata wasn't generated (see $SCRATCH/appintents.log); Shortcuts won't list KeyTuner's actions." >&2
+    echo "App Intents metadata wasn't generated (see $SCRATCH/appintents.log); Shortcuts won't list ButtonButton's actions." >&2
 fi
 # Privacy manifest: declares UserDefaults use (reason CA92.1) and no tracking or data collection.
 cp Resources/PrivacyInfo.xcprivacy "$APP/Contents/Resources/"
@@ -63,14 +63,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleExecutable</key><string>KeyTuner</string>
+    <key>CFBundleExecutable</key><string>ButtonButton</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string></array>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleIconName</key><string>AppIcon</string>
     <key>CFBundleIdentifier</key><string>${BUNDLE_IDENTIFIER}</string>
-    <key>CFBundleName</key><string>KeyTuner</string>
-    <key>CFBundleDisplayName</key><string>KeyTuner</string>
+    <key>CFBundleName</key><string>ButtonButton</string>
+    <key>CFBundleDisplayName</key><string>ButtonButton</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>${MARKETING_VERSION}</string>
     <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>

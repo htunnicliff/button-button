@@ -2,18 +2,18 @@
 import PackageDescription
 
 let package = Package(
-    name: "KeyTuner",
+    name: "ButtonButton",
     platforms: [.macOS(.v15)],
     targets: [
         .executableTarget(
-            name: "KeyTuner",
-            path: "Sources/KeyTuner",
+            name: "ButtonButton",
+            path: "Sources/ButtonButton",
             linkerSettings: [.linkedFramework("IOKit")]
         ),
         .testTarget(
-            name: "KeyTunerTests",
-            dependencies: ["KeyTuner"],
-            path: "Tests/KeyTunerTests"
+            name: "ButtonButtonTests",
+            dependencies: ["ButtonButton"],
+            path: "Tests/ButtonButtonTests"
         ),
     ]
 )

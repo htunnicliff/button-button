@@ -68,10 +68,10 @@
     "All" : {
 
     },
-    "An approximation drawn by KeyTuner; your keyboard's firmware has the final say" : {
+    "An approximation drawn by ButtonButton; your keyboard's firmware has the final say" : {
 
     },
-    "An effect name as shown in KeyTuner, such as Breathing or Solid Color" : {
+    "An effect name as shown in ButtonButton, such as Breathing or Solid Color" : {
 
     },
     "Any keycode: 0x2104, KC_A, Enter…" : {
@@ -129,6 +129,12 @@
         }
       }
     },
+    "ButtonButton" : {
+
+    },
+    "ButtonButton works with keyboards running **VIA** or **Vial** firmware (most QMK keyboards)." : {
+
+    },
     "Cancel" : {
 
     },
@@ -147,7 +153,7 @@
     "Change…" : {
 
     },
-    "Choose a keymap backup exported by KeyTuner." : {
+    "Choose a keymap backup exported by ButtonButton." : {
 
     },
     "Choose the VIA JSON for your keyboard. Keyboard makers usually publish one on their website." : {
@@ -335,7 +341,7 @@
         }
       }
     },
-    "If KeyTuner can't find your keyboard's layout, load its VIA JSON from the maker's website." : {
+    "If ButtonButton can't find your keyboard's layout, load its VIA JSON from the maker's website." : {
 
     },
     "Import Backup…" : {
@@ -384,12 +390,6 @@
           }
         }
       }
-    },
-    "KeyTuner" : {
-
-    },
-    "KeyTuner works with keyboards running **VIA** or **Vial** firmware (most QMK keyboards)." : {
-
     },
     "Keyboard" : {
 
@@ -551,7 +551,7 @@
     "No effects match “%@”." : {
 
     },
-    "No keyboard is connected to KeyTuner. Plug it in with a cable." : {
+    "No keyboard is connected to ButtonButton. Plug it in with a cable." : {
 
     },
     "No keycodes match “%@”." : {
@@ -725,7 +725,7 @@
     "Set Keyboard Lighting Effect" : {
 
     },
-    "Sets the lighting brightness of the keyboard connected to KeyTuner." : {
+    "Sets the lighting brightness of the keyboard connected to ButtonButton." : {
 
     },
     "Show keycodes" : {
@@ -752,7 +752,7 @@
     "Suppressed modifiers" : {
 
     },
-    "Switches the lighting effect of the keyboard connected to KeyTuner, by name." : {
+    "Switches the lighting effect of the keyboard connected to ButtonButton, by name." : {
 
     },
     "Symmetric defer (global)" : {
@@ -812,7 +812,7 @@
     "That file isn't a VIA keyboard definition (expected a JSON object)." : {
 
     },
-    "The connected keyboard has no brightness control KeyTuner can set." : {
+    "The connected keyboard has no brightness control ButtonButton can set." : {
 
     },
     "The definition has no \"layouts.keymap\" or \"layouts.keys\"." : {
@@ -824,7 +824,7 @@
     "The keyboard didn't accept that change. It may need to be unlocked first." : {
 
     },
-    "The keyboard didn't answer any lighting requests. Load the keyboard's VIA JSON so KeyTuner knows which lighting controls the firmware has, then reload." : {
+    "The keyboard didn't answer any lighting requests. Load the keyboard's VIA JSON so ButtonButton knows which lighting controls the firmware has, then reload." : {
 
     },
     "The keyboard didn't store the layout option" : {
@@ -881,7 +881,7 @@
     "This firmware doesn't support VIA command 0x%02X." : {
 
     },
-    "This keyboard's firmware has no extra settings KeyTuner knows about." : {
+    "This keyboard's firmware has no extra settings ButtonButton knows about." : {
 
     },
     "This macro has a typo in a {token}" : {
@@ -980,7 +980,7 @@
     "Wheel time to max" : {
 
     },
-    "When a keyboard connects and KeyTuner has no layout for it, look it up in VIA's public library at usevia.app. Only the keyboard's vendor and product IDs are sent." : {
+    "When a keyboard connects and ButtonButton has no layout for it, look it up in VIA's public library at usevia.app. Only the keyboard's vendor and product IDs are sent." : {
 
     },
     "While typing quickly, treat tap-hold keys as taps." : {
