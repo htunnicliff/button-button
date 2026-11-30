@@ -50,21 +50,22 @@ jobs:
             exit 1
           }
 
-      - name: Build ButtonButton.app (ad-hoc signed)
+      - name: Build ButtonButton.app (ad hoc signed)
         run: Scripts/make-app.sh
 
       - name: Check the bundle
         run: |
+          ls -la ButtonButton.app/Contents/Resources
           test -f ButtonButton.app/Contents/Resources/Assets.car
           test -d ButtonButton.app/Contents/Resources/Metadata.appintents
           test -f ButtonButton.app/Contents/Resources/PrivacyInfo.xcprivacy
           plutil -lint ButtonButton.app/Contents/Info.plist
 
       - name: Package
-        run: ditto -c -k --keepParent ButtonButton.app ButtonButton-unsigned.zip
+        run: ditto -c -k --keepParent ButtonButton.app ButtonButton-adhoc.zip
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ButtonButton-unsigned
-          path: ButtonButton-unsigned.zip
+          name: ButtonButton-adhoc
+          path: ButtonButton-adhoc.zip
           retention-days: 14

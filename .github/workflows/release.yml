@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v1.2.0 to build, sign with a Developer ID, notarize, and publish a GitHub release.
+# Push a tag like v1.2.0 to test, build an ad hoc signed ButtonButton.app and publish a GitHub release.
+# The app isn't notarized; the release notes tell people how to open it the first time.
 on:
   push:
     tags: ["v*"]
@@ -15,9 +16,9 @@ permissions:
 
 jobs:
   release:
-    name: Build, notarize and publish
+    name: Build and publish
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
@@ -40,49 +41,8 @@ jobs:
       - name: Test
         run: swift test
 
-      - name: Import the Developer ID certificate
-        env:
-          CERTIFICATE_P12: ${{ secrets.DEVELOPER_ID_CERTIFICATE_P12 }}
-          CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
-        run: |
-          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(uuidgen)"
-          echo "$CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security import "$RUNNER_TEMP/certificate.p12" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
-          # Put the new keychain first in the search list, keeping the existing ones (paths may contain spaces).
-          EXISTING=()
-          while IFS= read -r line; do
-            line="${line#"${line%%[![:space:]]*}"}"
-            EXISTING+=("${line//\"/}")
-          done < <(security list-keychains -d user)
-          security list-keychains -d user -s "$KEYCHAIN" "${EXISTING[@]}"
-          rm "$RUNNER_TEMP/certificate.p12"
-
-      - name: Store notarization credentials
-        env:
-          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
-        run: |
-          echo "$KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
-          xcrun notarytool store-credentials ButtonButton --key "$RUNNER_TEMP/AuthKey.p8" \
-            --key-id "$KEY_ID" --issuer "$ISSUER_ID" --keychain "$RUNNER_TEMP/signing.keychain-db"
-          rm "$RUNNER_TEMP/AuthKey.p8"
-
-      - name: Build and sign
-        env:
-          CODESIGN_IDENTITY: ${{ secrets.DEVELOPER_ID_IDENTITY }}
+      - name: Build (ad hoc signed)
         run: Scripts/make-app.sh
-
-      - name: Notarize and staple
-        env:
-          NOTARY_PROFILE: ButtonButton
-          NOTARY_KEYCHAIN: ${{ runner.temp }}/signing.keychain-db
-        run: Scripts/notarize.sh
 
       - name: Package
         run: |
@@ -91,15 +51,24 @@ jobs:
           shasum -a 256 "$ZIP" > "$ZIP.sha256"
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
 
+      - name: Write install notes
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          ## Installing
+
+          1. Download the zip below, unzip it and move **ButtonButton** to your Applications folder.
+          2. Open it. macOS says it can't verify the developer, because ButtonButton isn't notarized by Apple. Click **Done**.
+          3. Open **System Settings → Privacy & Security**, scroll down to the message about ButtonButton and click **Open Anyway**. You only need to do this once per version.
+
+          ButtonButton runs on Apple silicon Macs with macOS 15 or later. See the [README](https://github.com/$GITHUB_REPOSITORY#readme) for first-run steps.
+          NOTES
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           PRERELEASE=""
           [[ "$MARKETING_VERSION" == *-* ]] && PRERELEASE="--prerelease"
-          gh release create "$TAG" "$ZIP" "$ZIP.sha256" --verify-tag --generate-notes \
+          gh release create "$TAG" "$ZIP" "$ZIP.sha256" --verify-tag \
+            --notes-file "$RUNNER_TEMP/notes.md" --generate-notes \
             --title "ButtonButton $MARKETING_VERSION" $PRERELEASE
-
-      - name: Remove the signing keychain
-        if: always()
-        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true

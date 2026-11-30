@@ -1,11 +1,8 @@
 #!/bin/bash
 # Builds ButtonButton.app (release) in the repository root.
 #
-# Signing:
-#   - By default the app is ad-hoc signed, which is enough to run it on this Mac.
-#   - To share it, set CODESIGN_IDENTITY to a "Developer ID Application: …" identity. The app is then
-#     signed with the Hardened Runtime and a secure timestamp, as notarization requires, and
-#     Scripts/notarize.sh can submit it. ButtonButton is not sandboxed (notarization doesn't need it).
+# The app is ad hoc signed: macOS runs it on the Mac that built it, and on other Macs once the
+# user allows it under System Settings > Privacy & Security (see the README). It isn't notarized.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -44,7 +41,9 @@ if ! xcrun appintentsmetadataprocessor --output "$APP/Contents/Resources" --tool
         --platform-family macOS --deployment-target "$MINIMUM_MACOS" \
         --target-triple "$(uname -m)-apple-macos$MINIMUM_MACOS" \
         --source-file-list "$SCRATCH/sources.txt" --swift-const-vals-list "$SCRATCH/constvalues.txt" \
-        --binary-file "$BIN" --force >"$SCRATCH/appintents.log" 2>&1; then
+        --binary-file "$BIN" --force >"$SCRATCH/appintents.log" 2>&1 \
+    || [[ ! -d "$APP/Contents/Resources/Metadata.appintents" ]]; then
+    cat "$SCRATCH/appintents.log" >&2
     echo "App Intents metadata wasn't generated (see $SCRATCH/appintents.log); Shortcuts won't list ButtonButton's actions." >&2
 fi
 # Privacy manifest: declares UserDefaults use (reason CA92.1) and no tracking or data collection.
@@ -53,7 +52,9 @@ cp Resources/PrivacyInfo.xcprivacy "$APP/Contents/Resources/"
 # for older systems. Fall back to the checked-in .icns if actool isn't available.
 if ! xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" --platform macosx \
         --minimum-deployment-target "$MINIMUM_MACOS" --app-icon AppIcon \
-        --output-partial-info-plist "$(mktemp)" >/dev/null 2>&1; then
+        --output-partial-info-plist "$(mktemp)" >"$SCRATCH/actool.log" 2>&1 \
+    || [[ ! -f "$APP/Contents/Resources/Assets.car" ]]; then
+    cat "$SCRATCH/actool.log" >&2
     echo "actool couldn't compile AppIcon.icon; using the flat AppIcon.icns." >&2
     cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 fi
@@ -81,11 +82,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-if [[ -n "${CODESIGN_IDENTITY:-}" ]]; then
-    codesign --force --options runtime --timestamp --sign "$CODESIGN_IDENTITY" "$APP"
-    echo "Signed with $CODESIGN_IDENTITY (Hardened Runtime)."
-else
-    codesign --force --sign - "$APP"
-fi
+codesign --force --sign - "$APP"
 codesign --verify --strict "$APP"
 echo "Built $(pwd)/$APP (version $MARKETING_VERSION, build $BUILD_NUMBER)"
