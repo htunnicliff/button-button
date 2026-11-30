@@ -23,7 +23,7 @@ mkdir -p Resources
 iconutil -c icns "$ICONSET" -o Resources/AppIcon.icns
 echo "Wrote $(pwd)/Resources/AppIcon.icns"
 
-# Icon Composer document: the dark tile is the fill; the keycap (front) and its rainbow underglow are layers.
+# Icon Composer document: the light tile is the fill; the keycap (front) and its rainbow underglow are layers.
 ICON="Resources/AppIcon.icon"
 rm -rf "$ICON"
 mkdir -p "$ICON/Assets"
@@ -32,8 +32,8 @@ cat > "$ICON/icon.json" <<'JSON'
 {
   "fill" : {
     "linear-gradient" : [
-      "display-p3:0.11000,0.10000,0.24000,1.00000",
-      "display-p3:0.03000,0.03000,0.08000,1.00000"
+      "display-p3:0.98500,0.98500,0.99000,1.00000",
+      "display-p3:0.91000,0.91000,0.94000,1.00000"
     ]
   },
   "groups" : [

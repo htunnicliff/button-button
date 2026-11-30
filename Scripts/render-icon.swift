@@ -374,7 +374,7 @@ func render(_ part: Part, size: CGFloat = 1024) -> CGImage {
         context.clip()
         context.drawLinearGradient(
             gradient([
-                CGColor(red: 0.11, green: 0.10, blue: 0.24, alpha: 1), CGColor(red: 0.03, green: 0.03, blue: 0.08, alpha: 1),
+                CGColor(red: 0.985, green: 0.985, blue: 0.99, alpha: 1), CGColor(red: 0.91, green: 0.91, blue: 0.94, alpha: 1),
             ]), start: CGPoint(x: 0, y: tileRect.minY), end: CGPoint(x: 0, y: tileRect.maxY), options: [])
         context.translateBy(x: inset, y: inset)
         let scene = Scene(size: tile)
@@ -382,7 +382,7 @@ func render(_ part: Part, size: CGFloat = 1024) -> CGImage {
         drawKeycap(context, scene)
         context.restoreGState()
         context.addPath(tilePath)
-        context.setStrokeColor(gray(1, 0.12))
+        context.setStrokeColor(gray(0, 0.08))
         context.setLineWidth(3)
         context.strokePath()
     case .glow:
