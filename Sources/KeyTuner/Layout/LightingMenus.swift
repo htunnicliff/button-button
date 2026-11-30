@@ -128,20 +128,23 @@ enum MenuParser {
     static func builtin(named name: String) -> [MenuControl] {
         switch name {
         case "qmk_rgb_matrix":
-            return rgbControls(channel: 3, prefix: "id_qmk_rgb_matrix", section: "RGB Matrix", effects: rgbMatrixEffects)
+            return rgbControls(channel: 3, prefix: "id_qmk_rgb_matrix", section: String(localized: "RGB Matrix"), effects: rgbMatrixEffects)
         case "qmk_rgblight":
-            return rgbControls(channel: 2, prefix: "id_qmk_rgblight", section: "Underglow", effects: rgbLightEffects)
+            return rgbControls(channel: 2, prefix: "id_qmk_rgblight", section: String(localized: "Underglow"), effects: rgbLightEffects)
         case "qmk_backlight":
             return backlightControls
         case "qmk_backlight_rgblight":
-            return backlightControls + rgbControls(channel: 2, prefix: "id_qmk_rgblight", section: "Underglow", effects: rgbLightEffects)
+            return backlightControls
+                + rgbControls(channel: 2, prefix: "id_qmk_rgblight", section: String(localized: "Underglow"), effects: rgbLightEffects)
         case "qmk_audio":
             return [
                 MenuControl(
-                    section: "Audio", label: "Audio", kind: .toggle(off: 0, on: 1), channel: 4, valueID: 1, extra: [],
+                    section: String(localized: "Audio"), label: String(localized: "Audio"), kind: .toggle(off: 0, on: 1), channel: 4,
+                    valueID: 1, extra: [],
                     identifier: "id_qmk_audio_enable"),
                 MenuControl(
-                    section: "Audio", label: "Clicky Sounds", kind: .toggle(off: 0, on: 1), channel: 4, valueID: 2, extra: [],
+                    section: String(localized: "Audio"), label: String(localized: "Clicky Sounds"), kind: .toggle(off: 0, on: 1),
+                    channel: 4, valueID: 2, extra: [],
                     identifier: "id_qmk_audio_clicky_enable"),
             ]
         default:
@@ -154,11 +157,14 @@ enum MenuParser {
 
     private static let backlightControls = [
         MenuControl(
-            section: "Backlight", label: "Brightness", kind: .range(min: 0, max: 255), channel: 1, valueID: 1, extra: [],
+            section: String(localized: "Backlight"), label: String(localized: "Brightness"), kind: .range(min: 0, max: 255), channel: 1,
+            valueID: 1, extra: [],
             identifier: "id_qmk_backlight_brightness"),
         MenuControl(
-            section: "Backlight", label: "Effect",
-            kind: .dropdown([MenuOption(label: "Off", value: 0), MenuOption(label: "Breathing", value: 1)]),
+            section: String(localized: "Backlight"), label: String(localized: "Effect"),
+            kind: .dropdown([
+                MenuOption(label: String(localized: "Off"), value: 0), MenuOption(label: String(localized: "Breathing"), value: 1),
+            ]),
             channel: 1, valueID: 2, extra: [], identifier: "id_qmk_backlight_effect"),
     ]
 
@@ -166,17 +172,19 @@ enum MenuParser {
         let effectID = "\(prefix)_effect"
         return [
             MenuControl(
-                section: section, label: "Brightness", kind: .range(min: 0, max: 255), channel: channel, valueID: 1, extra: [],
+                section: section, label: String(localized: "Brightness"), kind: .range(min: 0, max: 255), channel: channel, valueID: 1,
+                extra: [],
                 identifier: "\(prefix)_brightness"),
             MenuControl(
-                section: section, label: "Effect",
+                section: section, label: String(localized: "Effect"),
                 kind: .dropdown(effects.enumerated().map { MenuOption(label: $0.element, value: $0.offset) }),
                 channel: channel, valueID: 2, extra: [], identifier: effectID),
             MenuControl(
-                section: section, label: "Effect Speed", kind: .range(min: 0, max: 255), channel: channel, valueID: 3, extra: [],
+                section: section, label: String(localized: "Effect Speed"), kind: .range(min: 0, max: 255), channel: channel, valueID: 3,
+                extra: [],
                 identifier: "\(prefix)_effect_speed", showIf: "{\(effectID)} != 0"),
             MenuControl(
-                section: section, label: "Color", kind: .color, channel: channel, valueID: 4, extra: [],
+                section: section, label: String(localized: "Color"), kind: .color, channel: channel, valueID: 4, extra: [],
                 identifier: "\(prefix)_color", showIf: "{\(effectID)} != 0"),
         ]
     }

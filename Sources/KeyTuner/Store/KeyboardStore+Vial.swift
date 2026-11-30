@@ -16,7 +16,7 @@ extension KeyboardStore {
             applyDefinition(parsed, source: .firmware)
         } catch {
             Log.layouts.error("Vial layout read failed: \(error.localizedDescription, privacy: .public)")
-            showToast("Couldn't read the layout stored in the keyboard", systemImage: "exclamationmark.triangle.fill")
+            showToast(String(localized: "Couldn't read the layout stored in the keyboard"), systemImage: "exclamationmark.triangle.fill")
         }
     }
 
@@ -74,7 +74,7 @@ extension KeyboardStore {
                     vial?.unlock?.unlocked = true
                     unlockProgress = nil
                     isUnlockSheetPresented = false
-                    showToast("Keyboard unlocked", systemImage: "lock.open.fill")
+                    showToast(String(localized: "Keyboard unlocked"), systemImage: "lock.open.fill")
                     let action = actionAfterUnlock
                     actionAfterUnlock = nil
                     action?()
@@ -110,7 +110,7 @@ extension KeyboardStore {
         do {
             try await vialClient.setTapDance(index, value)
             vial?.tapDances[index] = value
-            showToast("Tap dance TD\(index) saved", systemImage: "checkmark.circle.fill")
+            showToast(String(localized: "Tap dance TD\(index) saved"), systemImage: "checkmark.circle.fill")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -121,7 +121,7 @@ extension KeyboardStore {
         do {
             try await vialClient.setCombo(index, value)
             vial?.combos[index] = value
-            showToast("Combo \(index + 1) saved", systemImage: "checkmark.circle.fill")
+            showToast(String(localized: "Combo \(index + 1) saved"), systemImage: "checkmark.circle.fill")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -132,7 +132,7 @@ extension KeyboardStore {
         do {
             try await vialClient.setKeyOverride(index, value)
             vial?.keyOverrides[index] = value
-            showToast("Key override \(index + 1) saved", systemImage: "checkmark.circle.fill")
+            showToast(String(localized: "Key override \(index + 1) saved"), systemImage: "checkmark.circle.fill")
         } catch {
             errorMessage = error.localizedDescription
         }

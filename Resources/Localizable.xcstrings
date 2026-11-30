@@ -1,0 +1,961 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "\"%@\" can't be typed by a macro. Macros can only type plain ASCII (US layout)." : {
+
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ %lld is out of range for the VIA protocol." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$lld is out of range for the VIA protocol."
+          }
+        }
+      }
+    },
+    "%@ isn't on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ isn't on %2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld ms" : {
+
+    },
+    "%lld of %lld bytes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld bytes"
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+
+    },
+    "%u ms" : {
+
+    },
+    "A { has no matching }. Type {{ for a literal {." : {
+
+    },
+    "Active on layers" : {
+
+    },
+    "All" : {
+
+    },
+    "An approximation drawn by KeyTuner; your keyboard's firmware has the final say" : {
+
+    },
+    "Any keycode: 0x2104, KC_A, Enter…" : {
+
+    },
+    "Assign" : {
+
+    },
+    "Assign %@" : {
+
+    },
+    "Assign to %@" : {
+
+    },
+    "Asymmetric eager/defer (per key)" : {
+
+    },
+    "Audio" : {
+
+    },
+    "Auto Shift" : {
+
+    },
+    "Back up, restore or reset the keymap" : {
+
+    },
+    "Backlight" : {
+
+    },
+    "Backup" : {
+
+    },
+    "Backup restored" : {
+
+    },
+    "Backup saved" : {
+
+    },
+    "Behavior" : {
+
+    },
+    "Breathing" : {
+
+    },
+    "Brightness" : {
+
+    },
+    "Brightness %lld%% · Speed %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Brightness %1$lld%% · Speed %2$lld%%"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+
+    },
+    "Capture" : {
+
+    },
+    "Category" : {
+
+    },
+    "Changes are saved on the keyboard as you make them." : {
+
+    },
+    "Changes are sent to the keyboard and saved as you make them. Effect names come from the VIA JSON when it has them; otherwise they're QMK's defaults and may not match your firmware exactly." : {
+
+    },
+    "Change…" : {
+
+    },
+    "Choose a keymap backup exported by KeyTuner." : {
+
+    },
+    "Choose the VIA JSON for your keyboard. Keyboard makers usually publish one on their website." : {
+
+    },
+    "Chordal hold" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Click a side, or drag to turn the knob, to choose a direction" : {
+
+    },
+    "Clicky Sounds" : {
+
+    },
+    "Color" : {
+
+    },
+    "Columns: %lld" : {
+
+    },
+    "Combo %lld saved" : {
+
+    },
+    "Combo (key with modifiers)" : {
+
+    },
+    "Combo term" : {
+
+    },
+    "Combos" : {
+
+    },
+    "Configure" : {
+
+    },
+    "Connect" : {
+
+    },
+    "Connected" : {
+
+    },
+    "Couldn't read %@" : {
+
+    },
+    "Couldn't read the layout stored in the keyboard" : {
+
+    },
+    "Couldn't use that file: %@" : {
+
+    },
+    "Count a hold as soon as another key is pressed." : {
+
+    },
+    "Count a hold when another key is tapped while it's down." : {
+
+    },
+    "Debounce" : {
+
+    },
+    "Debounce filters out switch chatter. If keys register twice, raise the time; \"Eager per key\" reacts fastest. Changes are saved on the keyboard." : {
+
+    },
+    "Debounce saved to the keyboard" : {
+
+    },
+    "Delay" : {
+
+    },
+    "Discard edits that haven't been saved to the keyboard" : {
+
+    },
+    "Disconnect" : {
+
+    },
+    "Disconnected" : {
+
+    },
+    "Distance per movement." : {
+
+    },
+    "Done" : {
+
+    },
+    "Download layouts from VIA's library" : {
+
+    },
+    "Drag on the wheel, or pick a color:" : {
+
+    },
+    "Eager per key" : {
+
+    },
+    "Edited" : {
+
+    },
+    "Effect" : {
+
+    },
+    "Effect Speed" : {
+
+    },
+    "Enabled" : {
+
+    },
+    "Every layer goes back to the factory keymap. Export a backup first if you want to keep your changes." : {
+
+    },
+    "Export Backup…" : {
+
+    },
+    "Export Keymap Backup…" : {
+
+    },
+    "Faded ▽ keys fall through to the layer below · Drag keycodes onto keys · ⌘Z undoes" : {
+
+    },
+    "Find by Pressing" : {
+
+    },
+    "Fix the macro with a typo to see usage" : {
+
+    },
+    "Flow tap term" : {
+
+    },
+    "Forget" : {
+
+    },
+    "Found %@ in VIA's library" : {
+
+    },
+    "From VIA's keyboard library" : {
+
+    },
+    "Hide keycodes" : {
+
+    },
+    "Hold a key this long to get its shifted character." : {
+
+    },
+    "Hold down the highlighted %@ until the ring fills. This protects macros and other powerful settings from being changed without you at the keyboard." : {
+
+    },
+    "Hold on other key press" : {
+
+    },
+    "How close together combo keys must be pressed." : {
+
+    },
+    "How long Caps Lock is held when tapped from a tap-hold key." : {
+
+    },
+    "How long a key must be held to count as a hold." : {
+
+    },
+    "How long a one-shot key waits for the next key." : {
+
+    },
+    "How long to wait for a second tap, or to count a press as a hold" : {
+
+    },
+    "How macros work" : {
+
+    },
+    "Hue %lld degrees, saturation %lld percent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hue %1$lld degrees, saturation %2$lld percent"
+          }
+        }
+      }
+    },
+    "Hue %lld° · Saturation %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hue %1$lld° · Saturation %2$lld%%"
+          }
+        }
+      }
+    },
+    "If KeyTuner can't find your keyboard's layout, load its VIA JSON from the maker's website." : {
+
+    },
+    "Import Backup…" : {
+
+    },
+    "Import Keymap Backup…" : {
+
+    },
+    "Insert" : {
+
+    },
+    "Insert a token at the cursor" : {
+
+    },
+    "Interval" : {
+
+    },
+    "It's selected here so you can change it. Modifier keys work too." : {
+
+    },
+    "Key %lld, %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Key %1$lld, %2$lld"
+          }
+        }
+      }
+    },
+    "Key Overrides" : {
+
+    },
+    "Key name, e.g. A, Esc, Space" : {
+
+    },
+    "Key override %lld saved" : {
+
+    },
+    "Key row %lld, column %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Key row %1$lld, column %2$lld"
+          }
+        }
+      }
+    },
+    "KeyTuner" : {
+
+    },
+    "KeyTuner works with keyboards running **VIA** or **Vial** firmware (most QMK keyboards)." : {
+
+    },
+    "Keyboard" : {
+
+    },
+    "Keyboard Settings" : {
+
+    },
+    "Keyboard disconnected" : {
+
+    },
+    "Keyboard unlocked" : {
+
+    },
+    "Keycodes" : {
+
+    },
+    "Keymap" : {
+
+    },
+    "Keymap backup saved" : {
+
+    },
+    "Keys to hold: %@" : {
+
+    },
+    "Knob" : {
+
+    },
+    "Knob %lld" : {
+
+    },
+    "Knob left" : {
+
+    },
+    "Knob right" : {
+
+    },
+    "Knob turn %@" : {
+
+    },
+    "Layer" : {
+
+    },
+    "Layer %lld" : {
+
+    },
+    "Layer to edit" : {
+
+    },
+    "Layer with modifiers" : {
+
+    },
+    "Layout" : {
+
+    },
+    "Layout Options" : {
+
+    },
+    "Left-hand keys" : {
+
+    },
+    "Lighting" : {
+
+    },
+    "Lighting preview" : {
+
+    },
+    "Load VIA JSON…" : {
+
+    },
+    "Loaded from a VIA JSON file" : {
+
+    },
+    "Lock" : {
+
+    },
+    "Locked" : {
+
+    },
+    "Look for this keyboard in VIA's online library" : {
+
+    },
+    "Looking for keyboards…" : {
+
+    },
+    "Looking up %@ in VIA's library…" : {
+
+    },
+    "M%lld" : {
+
+    },
+    "M%lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "M%1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Mac" : {
+
+    },
+    "Mac Fn" : {
+
+    },
+    "Macro M%lld" : {
+
+    },
+    "Macros" : {
+
+    },
+    "Macros saved to the keyboard" : {
+
+    },
+    "Matrix" : {
+
+    },
+    "Max speed" : {
+
+    },
+    "Mode" : {
+
+    },
+    "More options" : {
+
+    },
+    "Mouse Keys" : {
+
+    },
+    "Move delta" : {
+
+    },
+    "Negative modifiers" : {
+
+    },
+    "No Keyboard Settings" : {
+
+    },
+    "No Lighting Controls" : {
+
+    },
+    "No Macro Slots" : {
+
+    },
+    "No VIA keyboard found" : {
+
+    },
+    "No access to HID devices" : {
+
+    },
+    "No effects match “%@”." : {
+
+    },
+    "No keycodes match “%@”." : {
+
+    },
+    "No keys with \"row,col\" labels were found in the layout." : {
+
+    },
+    "No layout for this keyboard" : {
+
+    },
+    "Not connected" : {
+
+    },
+    "Not saved to the keyboard yet" : {
+
+    },
+    "Nothing selected" : {
+
+    },
+    "OK" : {
+
+    },
+    "Off" : {
+
+    },
+    "One-Shot Keys" : {
+
+    },
+    "One-shot modifiers" : {
+
+    },
+    "Only count a hold when the other key is on the opposite hand." : {
+
+    },
+    "Pause between press and release for sent keys." : {
+
+    },
+    "Permissive hold" : {
+
+    },
+    "Pick a key or knob direction to build a combo or tap/hold key for it." : {
+
+    },
+    "Plug the keyboard in with a USB cable. Most wireless keyboards can only be configured over the cable." : {
+
+    },
+    "Press **Record** and type: text stays text, shortcuts like ⌘Space become tokens. Or write tokens yourself:" : {
+
+    },
+    "Press a key on your keyboard to select it here" : {
+
+    },
+    "Press a key…" : {
+
+    },
+    "Press any key on your keyboard" : {
+
+    },
+    "Press the key on your keyboard instead of typing its name" : {
+
+    },
+    "Preview" : {
+
+    },
+    "QMK Settings" : {
+
+    },
+    "QMK can only mix modifiers from one side of the keyboard in a single keycode" : {
+
+    },
+    "Quick tap term" : {
+
+    },
+    "Quit other keyboard apps, such as VIA, Vial, or your keyboard maker's configurator." : {
+
+    },
+    "RGB Matrix" : {
+
+    },
+    "Read everything from the keyboard again" : {
+
+    },
+    "Read from the keyboard (Vial)" : {
+
+    },
+    "Ready" : {
+
+    },
+    "Ready to Connect" : {
+
+    },
+    "Record" : {
+
+    },
+    "Recording · Esc to stop" : {
+
+    },
+    "Reload" : {
+
+    },
+    "Reload from Keyboard" : {
+
+    },
+    "Reset Keymap" : {
+
+    },
+    "Reset the keymap to the firmware default?" : {
+
+    },
+    "Reset to Factory Keymap…" : {
+
+    },
+    "Retro tapping" : {
+
+    },
+    "Revert" : {
+
+    },
+    "Right-hand keys" : {
+
+    },
+    "Rows: %lld" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save to Keyboard" : {
+
+    },
+    "Search VIA" : {
+
+    },
+    "Search effects" : {
+
+    },
+    "Search keycodes" : {
+
+    },
+    "Select a Key" : {
+
+    },
+    "Select a Macro" : {
+
+    },
+    "Select a Tap Dance" : {
+
+    },
+    "Select a key first, or drag this onto one" : {
+
+    },
+    "Select an Override" : {
+
+    },
+    "Send the tap if a hold is released without pressing another key." : {
+
+    },
+    "Show keycodes" : {
+
+    },
+    "Side" : {
+
+    },
+    "Something went wrong" : {
+
+    },
+    "Steps to reach top scroll speed." : {
+
+    },
+    "Steps to reach top speed." : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stop recording (Esc)" : {
+
+    },
+    "Suppressed modifiers" : {
+
+    },
+    "Symmetric defer (global)" : {
+
+    },
+    "Symmetric defer (per key)" : {
+
+    },
+    "Symmetric defer (per row)" : {
+
+    },
+    "Symmetric eager (per row)" : {
+
+    },
+    "Tap Dance" : {
+
+    },
+    "Tap code delay" : {
+
+    },
+    "Tap dance TD%lld saved" : {
+
+    },
+    "Tap for key, hold for layer" : {
+
+    },
+    "Tap for key, hold for modifiers" : {
+
+    },
+    "Tap then hold within this time to repeat the tap instead." : {
+
+    },
+    "Tap toggle" : {
+
+    },
+    "Tap-Hold" : {
+
+    },
+    "Tap-hold Caps Lock delay" : {
+
+    },
+    "Tapping term" : {
+
+    },
+    "Tapping toggle" : {
+
+    },
+    "Taps needed to lock a one-shot key on." : {
+
+    },
+    "Taps needed to toggle a TT layer key." : {
+
+    },
+    "Text is typed on a US layout. To use a macro, assign M%lld from the Macros category on the Keymap." : {
+
+    },
+    "That file isn't a VIA keyboard definition (expected a JSON object)." : {
+
+    },
+    "The definition has no \"layouts.keymap\" or \"layouts.keys\"." : {
+
+    },
+    "The definition has no \"matrix\" with rows and cols." : {
+
+    },
+    "The keyboard didn't accept that change. It may need to be unlocked first." : {
+
+    },
+    "The keyboard didn't answer any lighting requests. Load the keyboard's VIA JSON so KeyTuner knows which lighting controls the firmware has, then reload." : {
+
+    },
+    "The keyboard didn't store the layout option" : {
+
+    },
+    "The keyboard is not connected." : {
+
+    },
+    "The keyboard's built-in layout couldn't be read." : {
+
+    },
+    "The loaded layout is for %04lX:%04lX, but the connected keyboard is %@. Load the JSON that matches your board." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The loaded layout is for %1$04lX:%2$04lX, but the connected keyboard is %3$@. Load the JSON that matches your board."
+          }
+        }
+      }
+    },
+    "The macros need %lld bytes, but the keyboard only has room for %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The macros need %1$lld bytes, but the keyboard only has room for %2$lld."
+          }
+        }
+      }
+    },
+    "The matrix (%lld×%lld) is larger than VIA supports." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The matrix (%1$lld×%2$lld) is larger than VIA supports."
+          }
+        }
+      }
+    },
+    "The override doesn't apply while any of these are held" : {
+
+    },
+    "These are released while the replacement is sent" : {
+
+    },
+    "This firmware doesn't expose any macros." : {
+
+    },
+    "This firmware doesn't support VIA command 0x%02X." : {
+
+    },
+    "This keyboard's firmware has no extra settings KeyTuner knows about." : {
+
+    },
+    "This macro has a typo in a {token}" : {
+
+    },
+    "Time" : {
+
+    },
+    "Time between cursor movements." : {
+
+    },
+    "Time between scroll steps." : {
+
+    },
+    "Time to max" : {
+
+    },
+    "Timeout" : {
+
+    },
+    "Top cursor speed." : {
+
+    },
+    "Top scroll speed." : {
+
+    },
+    "Trigger modifiers" : {
+
+    },
+    "Turn Left" : {
+
+    },
+    "Turn Right" : {
+
+    },
+    "Turn left" : {
+
+    },
+    "Turn right" : {
+
+    },
+    "Type a basic key name like A, 1, Enter, Space, F5, Left or 0x2C." : {
+
+    },
+    "Type on your keyboard to record into this macro at the cursor" : {
+
+    },
+    "Typing" : {
+
+    },
+    "Underglow" : {
+
+    },
+    "Unlock Your Keyboard" : {
+
+    },
+    "Unlocked" : {
+
+    },
+    "Unlock…" : {
+
+    },
+    "VIA's library answered with HTTP %lld." : {
+
+    },
+    "VIA's library doesn't have a layout for this keyboard." : {
+
+    },
+    "Vial" : {
+
+    },
+    "Vial keyboards stay locked against changes to macros and other powerful settings until you hold an unlock combination" : {
+
+    },
+    "Wait before scrolling starts." : {
+
+    },
+    "Wait before the cursor starts moving." : {
+
+    },
+    "Waiting for Your Keyboard" : {
+
+    },
+    "Waiting for the keyboard…" : {
+
+    },
+    "Wheel delay" : {
+
+    },
+    "Wheel interval" : {
+
+    },
+    "Wheel max speed" : {
+
+    },
+    "Wheel time to max" : {
+
+    },
+    "When a keyboard connects and KeyTuner has no layout for it, look it up in VIA's public library at usevia.app. Only the keyboard's vendor and product IDs are sent." : {
+
+    },
+    "While typing quickly, treat tap-hold keys as taps." : {
+
+    },
+    "Win Fn" : {
+
+    },
+    "Windows" : {
+
+    },
+    "Write all macros to the keyboard" : {
+
+    },
+    "▽" : {
+
+    }
+  },
+  "version" : "1.0"
+}

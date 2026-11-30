@@ -37,8 +37,10 @@ final class KeychronExtension: VendorExtension {
 
     /// Debounce algorithms, in the firmware's order.
     static let debounceModes = [
-        "Symmetric defer (global)", "Symmetric defer (per row)", "Symmetric defer (per key)",
-        "Symmetric eager (per row)", "Eager per key", "Asymmetric eager/defer (per key)", "Off",
+        String(localized: "Symmetric defer (global)"), String(localized: "Symmetric defer (per row)"),
+        String(localized: "Symmetric defer (per key)"),
+        String(localized: "Symmetric eager (per row)"), String(localized: "Eager per key"),
+        String(localized: "Asymmetric eager/defer (per key)"), String(localized: "Off"),
     ]
 
     let vendorName = "Keychron"
@@ -115,7 +117,7 @@ final class KeychronExtension: VendorExtension {
         guard reply.count > 2, reply[2] == 0 else { throw KeychronError.rejected }
         debounceMode = mode
         debounceTime = time
-        store?.showToast("Debounce saved to the keyboard", systemImage: "checkmark.circle.fill")
+        store?.showToast(String(localized: "Debounce saved to the keyboard"), systemImage: "checkmark.circle.fill")
     }
 
     enum KeychronError: LocalizedError {

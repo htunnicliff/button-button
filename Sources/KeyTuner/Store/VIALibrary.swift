@@ -14,8 +14,8 @@ enum VIALibrary {
 
         var errorDescription: String? {
             switch self {
-            case .notInLibrary: "VIA's library doesn't have a layout for this keyboard."
-            case .badResponse(let code): "VIA's library answered with HTTP \(code)."
+            case .notInLibrary: String(localized: "VIA's library doesn't have a layout for this keyboard.")
+            case .badResponse(let code): String(localized: "VIA's library answered with HTTP \(code).")
             }
         }
     }

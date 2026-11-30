@@ -22,7 +22,18 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/KeyTuner"
 # Ship the third-party license notices inside the bundle (kle-serial's MIT license requires it).
 cp THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+# Strings: compile the String Catalog into <language>.lproj/Localizable.strings for Bundle.main.
+xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP/Contents/Resources" >/dev/null
+# Privacy manifest: declares UserDefaults use (reason CA92.1) and no tracking or data collection.
+cp Resources/PrivacyInfo.xcprivacy "$APP/Contents/Resources/"
+# The Icon Composer icon (Liquid Glass on macOS 26) compiles into Assets.car, plus a flat AppIcon.icns
+# for older systems. Fall back to the checked-in .icns if actool isn't available.
+if ! xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" --platform macosx \
+        --minimum-deployment-target "$MINIMUM_MACOS" --app-icon AppIcon \
+        --output-partial-info-plist "$(mktemp)" >/dev/null 2>&1; then
+    echo "actool couldn't compile AppIcon.icon; using the flat AppIcon.icns." >&2
+    cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -30,7 +41,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>KeyTuner</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array><string>en</string></array>
     <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleIconName</key><string>AppIcon</string>
     <key>CFBundleIdentifier</key><string>${BUNDLE_IDENTIFIER}</string>
     <key>CFBundleName</key><string>KeyTuner</string>
     <key>CFBundleDisplayName</key><string>KeyTuner</string>

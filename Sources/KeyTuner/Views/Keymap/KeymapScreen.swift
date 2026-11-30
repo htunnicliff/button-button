@@ -97,7 +97,8 @@ struct KeymapScreen: View {
                 store.selection = found
             } else {
                 let name = Keycodes.basicLabels[UInt16(key.usage)] ?? "That key"
-                store.showToast("\(name) isn't on \(store.layerName(store.selectedLayer))", systemImage: "questionmark.circle")
+                store.showToast(
+                    String(localized: "\(name) isn't on \(store.layerName(store.selectedLayer))"), systemImage: "questionmark.circle")
             }
             return true
         }

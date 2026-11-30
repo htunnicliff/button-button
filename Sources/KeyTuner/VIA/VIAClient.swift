@@ -28,7 +28,7 @@ enum VIAError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .outOfRange(let what, let value):
-            return "\(what) \(value) is out of range for the VIA protocol."
+            return String(localized: "\(what) \(value) is out of range for the VIA protocol.")
         }
     }
 }

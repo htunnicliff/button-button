@@ -18,14 +18,14 @@ enum AppSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .keymap: "Keymap"
-        case .lighting: "Lighting"
-        case .macros: "Macros"
-        case .settings: "Keyboard Settings"
-        case .tapDance: "Tap Dance"
-        case .combos: "Combos"
-        case .keyOverrides: "Key Overrides"
-        case .qmkSettings: "QMK Settings"
+        case .keymap: String(localized: "Keymap")
+        case .lighting: String(localized: "Lighting")
+        case .macros: String(localized: "Macros")
+        case .settings: String(localized: "Keyboard Settings")
+        case .tapDance: String(localized: "Tap Dance")
+        case .combos: String(localized: "Combos")
+        case .keyOverrides: String(localized: "Key Overrides")
+        case .qmkSettings: String(localized: "QMK Settings")
         }
     }
 

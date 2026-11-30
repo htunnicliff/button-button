@@ -1,16 +1,51 @@
 // Renders KeyTuner's app icon to a 1024×1024 PNG.
 // Usage: swift Scripts/render-icon.swift <output.png>
-// Scripts/make-icon.sh turns the PNG into Resources/AppIcon.icns.
+//        swift Scripts/render-icon.swift --layers <folder>
+// Scripts/make-icon.sh turns the PNG into Resources/AppIcon.icns, and the layers into
+// Resources/AppIcon.icon (Icon Composer's format, which macOS 26 renders with Liquid Glass).
 
 import AppKit
 import SwiftUI
 
 /// Follows the macOS icon grid: an 824-point rounded square centred on a 1024-point canvas.
 struct AppIcon: View {
+    /// Which part to draw: the whole flat icon, or one Icon Composer layer (no background tile).
+    enum Part { case full, keycap, dial }
+
+    var part: Part = .full
     private let canvas: CGFloat = 1024
     private let tile: CGFloat = 824
 
     var body: some View {
+        switch part {
+        case .full: fullIcon
+        case .keycap: layer { placedKeycap }
+        case .dial: layer { placedDial }
+        }
+    }
+
+    /// Icon Composer layers fill the whole 1024 canvas (the system masks it), so scale the tile's artwork up to it.
+    private func layer(@ViewBuilder _ content: () -> some View) -> some View {
+        ZStack { content() }
+            .frame(width: tile, height: tile)
+            .scaleEffect(canvas / tile)
+            .frame(width: canvas, height: canvas)
+    }
+
+    private var placedKeycap: some View {
+        keycap
+            .frame(width: 440, height: 418)
+            .rotationEffect(.degrees(-9))
+            .offset(x: -78, y: -70)
+    }
+
+    private var placedDial: some View {
+        dial
+            .frame(width: 356, height: 356)
+            .offset(x: 148, y: 150)
+    }
+
+    private var fullIcon: some View {
         ZStack {
             tileShape
                 .fill(
@@ -31,14 +66,8 @@ struct AppIcon: View {
                 .frame(width: tile, height: tile)
                 .shadow(color: .black.opacity(0.35), radius: 24, y: 14)
 
-            keycap
-                .frame(width: 440, height: 418)
-                .rotationEffect(.degrees(-9))
-                .offset(x: -78, y: -70)
-
-            dial
-                .frame(width: 356, height: 356)
-                .offset(x: 148, y: 150)
+            placedKeycap
+            placedDial
         }
         .frame(width: canvas, height: canvas)
     }
@@ -138,8 +167,8 @@ struct AppIcon: View {
 }
 
 @MainActor
-func render(to path: String) throws {
-    let renderer = ImageRenderer(content: AppIcon())
+func render(_ part: AppIcon.Part = .full, to path: String) throws {
+    let renderer = ImageRenderer(content: AppIcon(part: part))
     renderer.scale = 1
     renderer.isOpaque = false
     guard let image = renderer.cgImage else { throw CocoaError(.fileWriteUnknown) }
@@ -148,6 +177,13 @@ func render(to path: String) throws {
     try png.write(to: URL(fileURLWithPath: path))
 }
 
-let output = CommandLine.arguments.dropFirst().first ?? "AppIcon.png"
-try MainActor.assumeIsolated { try render(to: output) }
-print("Wrote \(output)")
+let arguments = Array(CommandLine.arguments.dropFirst())
+try MainActor.assumeIsolated {
+    if arguments.first == "--layers", arguments.count > 1 {
+        try render(.keycap, to: arguments[1] + "/keycap.png")
+        try render(.dial, to: arguments[1] + "/dial.png")
+    } else {
+        try render(to: arguments.first ?? "AppIcon.png")
+    }
+}
+print("Wrote \(arguments.joined(separator: " "))")

@@ -87,12 +87,12 @@ enum DefinitionError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notJSON: return "That file isn't a VIA keyboard definition (expected a JSON object)."
-        case .missingMatrix: return "The definition has no \"matrix\" with rows and cols."
-        case .missingLayout: return "The definition has no \"layouts.keymap\" or \"layouts.keys\"."
+        case .notJSON: return String(localized: "That file isn't a VIA keyboard definition (expected a JSON object).")
+        case .missingMatrix: return String(localized: "The definition has no \"matrix\" with rows and cols.")
+        case .missingLayout: return String(localized: "The definition has no \"layouts.keymap\" or \"layouts.keys\".")
         case .matrixTooLarge(let rows, let cols):
-            return "The matrix (\(rows)×\(cols)) is larger than VIA supports."
-        case .noKeys: return "No keys with \"row,col\" labels were found in the layout."
+            return String(localized: "The matrix (\(rows)×\(cols)) is larger than VIA supports.")
+        case .noKeys: return String(localized: "No keys with \"row,col\" labels were found in the layout.")
         }
     }
 }

@@ -240,9 +240,9 @@ private struct StatusFooter: View {
 extension DefinitionSource {
     fileprivate var caption: String {
         switch self {
-        case .file: "Loaded from a VIA JSON file"
-        case .viaLibrary: "From VIA's keyboard library"
-        case .firmware: "Read from the keyboard (Vial)"
+        case .file: String(localized: "Loaded from a VIA JSON file")
+        case .viaLibrary: String(localized: "From VIA's keyboard library")
+        case .firmware: String(localized: "Read from the keyboard (Vial)")
         }
     }
 }

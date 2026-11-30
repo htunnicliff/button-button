@@ -119,7 +119,7 @@ final class KeyboardStore {
 
     // MARK: Status and presentation
 
-    private(set) var status = "Looking for keyboards…"
+    private(set) var status = String(localized: "Looking for keyboards…")
     private(set) var busy = false
     var errorMessage: String?
     var fileDialog: FileDialog?
@@ -152,7 +152,7 @@ final class KeyboardStore {
         }
         hid?.onError = { [weak self] message in
             self?.errorMessage = message
-            self?.status = "No access to HID devices"
+            self?.status = String(localized: "No access to HID devices")
         }
         library.migrateLegacyDefinition()
         hid?.start()
@@ -237,7 +237,9 @@ final class KeyboardStore {
             vendor != connected.vendorID || product != connected.productID
         {
             return String(
-                format: "The loaded layout is for %04lX:%04lX, but the connected keyboard is %@. Load the JSON that matches your board.",
+                format: String(
+                    localized:
+                        "The loaded layout is for %04lX:%04lX, but the connected keyboard is %@. Load the JSON that matches your board."),
                 vendor, product, connected.vidPid)
         }
         return nil
@@ -262,9 +264,10 @@ final class KeyboardStore {
         // Keychron's QMK keymaps use: 0 Mac, 1 Mac Fn, 2 Windows, 3 Windows Fn.
         let name: String
         if connected?.vendorID == 0x3434, layerCount == 4, (0..<4).contains(layer) {
-            name = ["Mac", "Mac Fn", "Windows", "Win Fn"][layer]
+            name =
+                [String(localized: "Mac"), String(localized: "Mac Fn"), String(localized: "Windows"), String(localized: "Win Fn")][layer]
         } else {
-            name = "Layer \(layer)"
+            name = String(localized: "Layer \(layer)")
         }
         // Mark the base layer the keyboard is on (e.g. its Mac/Windows switch), when the firmware says.
         return vendor?.activeBaseLayer == layer ? "\(name) •" : name
@@ -298,12 +301,13 @@ final class KeyboardStore {
     var selectionTitle: String {
         switch selection {
         case .none:
-            return "Nothing selected"
+            return String(localized: "Nothing selected")
         case .key(let row, let col)?:
-            return "Key \(row), \(col)"
+            return String(localized: "Key \(row), \(col)")
         case .encoder(let id, let clockwise)?:
-            let knob = encoderCount > 1 ? "Knob \(id + 1)" : "Knob"
-            return "\(knob) · \(clockwise ? "Turn Right" : "Turn Left")"
+            let knob = encoderCount > 1 ? String(localized: "Knob \(id + 1)") : String(localized: "Knob")
+            let direction = clockwise ? String(localized: "Turn Right") : String(localized: "Turn Left")
+            return "\(knob) · \(direction)"
         }
     }
 
@@ -325,7 +329,7 @@ final class KeyboardStore {
 
         if let connected, handles[connected.id] == nil {
             disconnect()
-            status = "Keyboard disconnected"
+            status = String(localized: "Keyboard disconnected")
         }
         // Until the user picks a keyboard, keep choosing the best match as interfaces appear.
         if !userChoseDevice || selectedDeviceID.map({ handles[$0] == nil }) ?? true {
@@ -333,7 +337,7 @@ final class KeyboardStore {
             if preferred != selectedDeviceID { selectedDeviceID = preferred }
         }
         if devices.isEmpty {
-            status = "No VIA keyboard found"
+            status = String(localized: "No VIA keyboard found")
         } else if connected == nil, !userDisconnected {
             scheduleAutoConnect()
         }
@@ -420,7 +424,7 @@ final class KeyboardStore {
             Log.keyboard.error("Couldn't read \(info.displayName, privacy: .public)")
             // Leave the half-read keyboard so the UI doesn't show an empty, "connected" board.
             disconnect()
-            status = "Couldn't read \(info.name)"
+            status = String(localized: "Couldn't read \(info.name)")
         } else if let selected = selectedDeviceID, selected != info.id, handles[selected] != nil {
             // The selection changed while this keyboard was being read; switch to the new one
             // once this call has finished (a nested call would be refused while `connecting` is set).
@@ -448,7 +452,7 @@ final class KeyboardStore {
         macroBufferSize = 0
         if userInitiated {
             userDisconnected = true
-            status = "Disconnected"
+            status = String(localized: "Disconnected")
         }
     }
 
@@ -459,11 +463,11 @@ final class KeyboardStore {
         defer { busy = false }
         do {
             try await work()
-            status = "Ready"
+            status = String(localized: "Ready")
             return true
         } catch {
             Log.keyboard.error("\(message, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
-            status = "Something went wrong"
+            status = String(localized: "Something went wrong")
             errorMessage = error.localizedDescription
             return false
         }
@@ -626,8 +630,8 @@ final class KeyboardStore {
 
     func slotName(_ target: Selection) -> String {
         switch target {
-        case .key(let row, let col): "Key \(row), \(col)"
-        case .encoder(_, let clockwise): clockwise ? "Knob right" : "Knob left"
+        case .key(let row, let col): String(localized: "Key \(row), \(col)")
+        case .encoder(_, let clockwise): clockwise ? String(localized: "Knob right") : String(localized: "Knob left")
         }
     }
 
@@ -690,7 +694,7 @@ final class KeyboardStore {
                 await self.perform("Saving macros…") {
                     try await client.writeMacroBuffer(buffer)
                     await self.readMacros()
-                    self.showToast("Macros saved to the keyboard", systemImage: "checkmark.circle.fill")
+                    self.showToast(String(localized: "Macros saved to the keyboard"), systemImage: "checkmark.circle.fill")
                 }
             }
         } catch {
@@ -740,7 +744,7 @@ final class KeyboardStore {
         isLookingUpLayout = true
         defer { isLookingUpLayout = false }
         let previousStatus = status
-        status = "Looking up \(device.name) in VIA's library…"
+        status = String(localized: "Looking up \(device.name) in VIA's library…")
         do {
             let data = try await VIALibrary.definition(vendorID: device.vendorID, productID: device.productID)
             let parsed = try KeyboardDefinition.parse(data)
@@ -750,7 +754,7 @@ final class KeyboardStore {
             guard connected?.id == device.id else { return false }
             apply(parsed, source: .viaLibrary)
             status = previousStatus
-            showToast("Found \(parsed.name) in VIA's library", systemImage: "arrow.down.circle.fill")
+            showToast(String(localized: "Found \(parsed.name) in VIA's library"), systemImage: "arrow.down.circle.fill")
             return true
         } catch {
             status = previousStatus
@@ -778,7 +782,7 @@ final class KeyboardStore {
                 }
             }
         } catch {
-            errorMessage = "Couldn't use that file: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't use that file: \(error.localizedDescription)")
         }
     }
 
@@ -846,7 +850,7 @@ final class KeyboardStore {
             do {
                 try await client.setLayoutOptions(packed)
             } catch {
-                self.status = "The keyboard didn't store the layout option"
+                self.status = String(localized: "The keyboard didn't store the layout option")
             }
         }
     }
@@ -884,8 +888,8 @@ final class KeyboardStore {
     func backupExported(_ result: Result<URL, Error>) {
         switch result {
         case .success:
-            status = "Backup saved"
-            showToast("Keymap backup saved", systemImage: "externaldrive.fill.badge.checkmark")
+            status = String(localized: "Backup saved")
+            showToast(String(localized: "Keymap backup saved"), systemImage: "externaldrive.fill.badge.checkmark")
         case .failure(let error): errorMessage = error.localizedDescription
         }
     }
@@ -924,7 +928,7 @@ final class KeyboardStore {
                     }
                     try await self.readKeymap()
                     await self.readEncoders()
-                    self.showToast("Backup restored", systemImage: "checkmark.circle.fill")
+                    self.showToast(String(localized: "Backup restored"), systemImage: "checkmark.circle.fill")
                 }
             }
         } catch {

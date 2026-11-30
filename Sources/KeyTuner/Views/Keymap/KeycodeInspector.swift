@@ -50,7 +50,7 @@ struct KeycodeInspector: View {
 
     private func assign(_ code: UInt16) {
         guard store.selection != nil else {
-            store.showToast("Select a key first, or drag this onto one", systemImage: "hand.tap")
+            store.showToast(String(localized: "Select a key first, or drag this onto one"), systemImage: "hand.tap")
             return
         }
         store.assign(code, undoManager: undoManager)

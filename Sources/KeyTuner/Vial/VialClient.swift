@@ -39,8 +39,8 @@ struct VialClient {
 
         var errorDescription: String? {
             switch self {
-            case .badDefinition: "The keyboard's built-in layout couldn't be read."
-            case .rejected: "The keyboard didn't accept that change. It may need to be unlocked first."
+            case .badDefinition: String(localized: "The keyboard's built-in layout couldn't be read.")
+            case .rejected: String(localized: "The keyboard didn't accept that change. It may need to be unlocked first.")
             }
         }
     }
@@ -293,65 +293,91 @@ struct VialSetting: Identifiable, Hashable {
 
     static let known: [VialSetting] = [
         VialSetting(
-            id: 7, section: "Tap-Hold", label: "Tapping term", help: "How long a key must be held to count as a hold.", size: 2,
+            id: 7, section: String(localized: "Tap-Hold"), label: String(localized: "Tapping term"),
+            help: String(localized: "How long a key must be held to count as a hold."), size: 2,
             kind: .milliseconds(0...1000)),
         VialSetting(
-            id: 22, section: "Tap-Hold", label: "Permissive hold", help: "Count a hold when another key is tapped while it's down.",
+            id: 22, section: String(localized: "Tap-Hold"), label: String(localized: "Permissive hold"),
+            help: String(localized: "Count a hold when another key is tapped while it's down."),
             size: 1, kind: .toggle),
         VialSetting(
-            id: 23, section: "Tap-Hold", label: "Hold on other key press", help: "Count a hold as soon as another key is pressed.", size: 1,
+            id: 23, section: String(localized: "Tap-Hold"), label: String(localized: "Hold on other key press"),
+            help: String(localized: "Count a hold as soon as another key is pressed."), size: 1,
             kind: .toggle),
         VialSetting(
-            id: 24, section: "Tap-Hold", label: "Retro tapping", help: "Send the tap if a hold is released without pressing another key.",
+            id: 24, section: String(localized: "Tap-Hold"), label: String(localized: "Retro tapping"),
+            help: String(localized: "Send the tap if a hold is released without pressing another key."),
             size: 1, kind: .toggle),
         VialSetting(
-            id: 26, section: "Tap-Hold", label: "Chordal hold", help: "Only count a hold when the other key is on the opposite hand.",
+            id: 26, section: String(localized: "Tap-Hold"), label: String(localized: "Chordal hold"),
+            help: String(localized: "Only count a hold when the other key is on the opposite hand."),
             size: 1, kind: .toggle),
         VialSetting(
-            id: 25, section: "Tap-Hold", label: "Quick tap term", help: "Tap then hold within this time to repeat the tap instead.",
+            id: 25, section: String(localized: "Tap-Hold"), label: String(localized: "Quick tap term"),
+            help: String(localized: "Tap then hold within this time to repeat the tap instead."),
             size: 2, kind: .milliseconds(0...1000)),
         VialSetting(
-            id: 27, section: "Tap-Hold", label: "Flow tap term", help: "While typing quickly, treat tap-hold keys as taps.", size: 2,
+            id: 27, section: String(localized: "Tap-Hold"), label: String(localized: "Flow tap term"),
+            help: String(localized: "While typing quickly, treat tap-hold keys as taps."), size: 2,
             kind: .milliseconds(0...1000)),
         VialSetting(
-            id: 20, section: "Tap-Hold", label: "Tapping toggle", help: "Taps needed to toggle a TT layer key.", size: 1,
+            id: 20, section: String(localized: "Tap-Hold"), label: String(localized: "Tapping toggle"),
+            help: String(localized: "Taps needed to toggle a TT layer key."), size: 1,
             kind: .count(1...20)),
         VialSetting(
-            id: 2, section: "Combos", label: "Combo term", help: "How close together combo keys must be pressed.", size: 2,
+            id: 2, section: String(localized: "Combos"), label: String(localized: "Combo term"),
+            help: String(localized: "How close together combo keys must be pressed."), size: 2,
             kind: .milliseconds(0...500)),
         VialSetting(
-            id: 5, section: "One-Shot Keys", label: "Tap toggle", help: "Taps needed to lock a one-shot key on.", size: 1,
+            id: 5, section: String(localized: "One-Shot Keys"), label: String(localized: "Tap toggle"),
+            help: String(localized: "Taps needed to lock a one-shot key on."), size: 1,
             kind: .count(0...20)),
         VialSetting(
-            id: 6, section: "One-Shot Keys", label: "Timeout", help: "How long a one-shot key waits for the next key.", size: 2,
+            id: 6, section: String(localized: "One-Shot Keys"), label: String(localized: "Timeout"),
+            help: String(localized: "How long a one-shot key waits for the next key."), size: 2,
             kind: .milliseconds(0...10000)),
         VialSetting(
-            id: 4, section: "Auto Shift", label: "Timeout", help: "Hold a key this long to get its shifted character.", size: 2,
+            id: 4, section: String(localized: "Auto Shift"), label: String(localized: "Timeout"),
+            help: String(localized: "Hold a key this long to get its shifted character."), size: 2,
             kind: .milliseconds(0...1000)),
         VialSetting(
-            id: 18, section: "Typing", label: "Tap code delay", help: "Pause between press and release for sent keys.", size: 2,
+            id: 18, section: String(localized: "Typing"), label: String(localized: "Tap code delay"),
+            help: String(localized: "Pause between press and release for sent keys."), size: 2,
             kind: .milliseconds(0...1000)),
         VialSetting(
-            id: 19, section: "Typing", label: "Tap-hold Caps Lock delay",
-            help: "How long Caps Lock is held when tapped from a tap-hold key.", size: 2, kind: .milliseconds(0...1000)),
+            id: 19, section: String(localized: "Typing"), label: String(localized: "Tap-hold Caps Lock delay"),
+            help: String(localized: "How long Caps Lock is held when tapped from a tap-hold key."), size: 2, kind: .milliseconds(0...1000)),
         VialSetting(
-            id: 9, section: "Mouse Keys", label: "Delay", help: "Wait before the cursor starts moving.", size: 2,
+            id: 9, section: String(localized: "Mouse Keys"), label: String(localized: "Delay"),
+            help: String(localized: "Wait before the cursor starts moving."), size: 2,
             kind: .milliseconds(0...1000)),
         VialSetting(
-            id: 10, section: "Mouse Keys", label: "Interval", help: "Time between cursor movements.", size: 2, kind: .milliseconds(0...1000)
+            id: 10, section: String(localized: "Mouse Keys"), label: String(localized: "Interval"),
+            help: String(localized: "Time between cursor movements."), size: 2, kind: .milliseconds(0...1000)
         ),
-        VialSetting(id: 11, section: "Mouse Keys", label: "Move delta", help: "Distance per movement.", size: 2, kind: .count(1...100)),
-        VialSetting(id: 12, section: "Mouse Keys", label: "Max speed", help: "Top cursor speed.", size: 2, kind: .count(1...100)),
-        VialSetting(id: 13, section: "Mouse Keys", label: "Time to max", help: "Steps to reach top speed.", size: 2, kind: .count(0...200)),
         VialSetting(
-            id: 14, section: "Mouse Keys", label: "Wheel delay", help: "Wait before scrolling starts.", size: 2,
+            id: 11, section: String(localized: "Mouse Keys"), label: String(localized: "Move delta"),
+            help: String(localized: "Distance per movement."), size: 2, kind: .count(1...100)),
+        VialSetting(
+            id: 12, section: String(localized: "Mouse Keys"), label: String(localized: "Max speed"),
+            help: String(localized: "Top cursor speed."), size: 2, kind: .count(1...100)),
+        VialSetting(
+            id: 13, section: String(localized: "Mouse Keys"), label: String(localized: "Time to max"),
+            help: String(localized: "Steps to reach top speed."), size: 2, kind: .count(0...200)),
+        VialSetting(
+            id: 14, section: String(localized: "Mouse Keys"), label: String(localized: "Wheel delay"),
+            help: String(localized: "Wait before scrolling starts."), size: 2,
             kind: .milliseconds(0...1000)),
         VialSetting(
-            id: 15, section: "Mouse Keys", label: "Wheel interval", help: "Time between scroll steps.", size: 2,
+            id: 15, section: String(localized: "Mouse Keys"), label: String(localized: "Wheel interval"),
+            help: String(localized: "Time between scroll steps."), size: 2,
             kind: .milliseconds(0...1000)),
-        VialSetting(id: 16, section: "Mouse Keys", label: "Wheel max speed", help: "Top scroll speed.", size: 2, kind: .count(1...100)),
         VialSetting(
-            id: 17, section: "Mouse Keys", label: "Wheel time to max", help: "Steps to reach top scroll speed.", size: 2,
+            id: 16, section: String(localized: "Mouse Keys"), label: String(localized: "Wheel max speed"),
+            help: String(localized: "Top scroll speed."), size: 2, kind: .count(1...100)),
+        VialSetting(
+            id: 17, section: String(localized: "Mouse Keys"), label: String(localized: "Wheel time to max"),
+            help: String(localized: "Steps to reach top scroll speed."), size: 2,
             kind: .count(0...200)),
     ]
 }

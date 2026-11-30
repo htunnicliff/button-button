@@ -10,16 +10,16 @@ enum MacroError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unclosedToken:
-            return "A { has no matching }. Type {{ for a literal {."
+            return String(localized: "A { has no matching }. Type {{ for a literal {.")
         case .nonASCII(let character):
-            return "\"\(character)\" can't be typed by a macro. Macros can only type plain ASCII (US layout)."
+            return String(localized: "\"\(character)\" can't be typed by a macro. Macros can only type plain ASCII (US layout).")
         case .badToken(let token):
             return
                 "\"{\(token)}\" isn't understood. Use {tap X}, {down X}, {up X}, {delay ms} or {raw hex…}, where X is a key name like Enter, LCmd or 0x04."
         case .inMacro(let index, let message):
-            return "M\(index): \(message)"
+            return String(localized: "M\(index): \(message)")
         case .tooLong(let used, let available):
-            return "The macros need \(used) bytes, but the keyboard only has room for \(available)."
+            return String(localized: "The macros need \(used) bytes, but the keyboard only has room for \(available).")
         }
     }
 }
