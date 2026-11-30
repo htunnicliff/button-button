@@ -31,14 +31,28 @@ enum AppSection: String, CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
-        case .keymap: "keyboard"
-        case .lighting: "lightbulb.max"
-        case .macros: "text.badge.plus"
-        case .settings: "gearshape"
-        case .tapDance: "hand.tap"
-        case .combos: "rectangle.3.group"
+        case .keymap: "keyboard.fill"
+        case .lighting: "lightbulb.fill"
+        case .macros: "list.bullet"
+        case .settings: "gearshape.fill"
+        case .tapDance: "hand.tap.fill"
+        case .combos: "rectangle.3.group.fill"
         case .keyOverrides: "arrow.triangle.swap"
         case .qmkSettings: "slider.horizontal.3"
+        }
+    }
+
+    /// The fill of the sidebar's icon tile.
+    var tint: Color {
+        switch self {
+        case .keymap: .blue
+        case .lighting: .orange
+        case .macros: .purple
+        case .settings: .gray
+        case .tapDance: .pink
+        case .combos: .teal
+        case .keyOverrides: .indigo
+        case .qmkSettings: .brown
         }
     }
 }

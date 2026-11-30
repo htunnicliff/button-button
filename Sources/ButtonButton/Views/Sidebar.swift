@@ -8,13 +8,13 @@ struct Sidebar: View {
         List(selection: Binding(get: { section }, set: { if let value = $0 { section = value } })) {
             Section {
                 DeviceCard()
-                    .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 10, trailing: 4))
+                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
                     .selectionDisabled()
             }
 
             Section("Configure") {
                 ForEach(visibleSections.filter { !AppSection.vialSections.contains($0) }) { item in
-                    Label(item.title, systemImage: item.systemImage)
+                    SectionLabel(section: item)
                         .badge(badge(for: item))
                         .tag(item)
                 }
@@ -25,7 +25,7 @@ struct Sidebar: View {
             if !vialItems.isEmpty {
                 Section("Vial") {
                     ForEach(vialItems) { item in
-                        Label(item.title, systemImage: item.systemImage)
+                        SectionLabel(section: item)
                             .badge(badge(for: item))
                             .tag(item)
                     }
@@ -66,6 +66,24 @@ struct Sidebar: View {
         case .keyOverrides: store.vial.map { Text("\($0.keyOverrides.filter { !$0.isEmpty && $0.isEnabled }.count)") }
         default: nil
         }
+    }
+}
+
+/// A sidebar row's title beside a colored tile, so every symbol, wide or tall, sits in the same
+/// footprint.
+private struct SectionLabel: View {
+    let section: AppSection
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: section.systemImage)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 22)
+                .background(section.tint.opacity(0.7), in: .rect(cornerRadius: 6))
+            Text(section.title)
+        }
+        .padding(.vertical, 3)
     }
 }
 
@@ -177,8 +195,7 @@ private struct LayoutCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let definition = store.definition {
-                Label(definition.name, systemImage: "doc.text")
-                    .lineLimit(1)
+                LayoutTitle(Text(definition.name), systemImage: "doc.text")
                 if let source = store.definitionSource {
                     Text(source.caption)
                         .font(.caption)
@@ -190,7 +207,7 @@ private struct LayoutCard: View {
                 }
                 .controlSize(.small)
             } else {
-                Label("No layout for this keyboard", systemImage: "doc.badge.plus")
+                LayoutTitle(Text("No layout for this keyboard"), systemImage: "doc.badge.plus")
                     .foregroundStyle(.secondary)
                 HStack {
                     Button("Load VIA JSON…") { store.fileDialog = .loadDefinition }
@@ -214,6 +231,25 @@ private struct LayoutCard: View {
     }
 }
 
+/// An icon and title whose icon sits flush with the card's leading edge, unlike `Label`,
+/// which centers its icon in a wider column and pushes it inward.
+private struct LayoutTitle: View {
+    let title: Text
+    let systemImage: String
+
+    init(_ title: Text, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: systemImage)
+            title.lineLimit(1)
+        }
+    }
+}
+
 private struct StatusFooter: View {
     @Environment(KeyboardStore.self) private var store
 
@@ -232,7 +268,7 @@ private struct StatusFooter: View {
         }
         .font(.caption)
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 10)
     }
 }
