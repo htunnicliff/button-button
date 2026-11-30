@@ -477,3 +477,17 @@ private struct EffectTile: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
+
+#Preview("Color wheel") {
+    @Previewable @State var hue = 0.55
+    @Previewable @State var saturation = 0.8
+    HueSaturationWheel(
+        hue: hue, saturation: saturation,
+        onChange: {
+            hue = $0
+            saturation = $1
+        }, onCommit: {}
+    )
+    .frame(width: 200, height: 200)
+    .padding()
+}

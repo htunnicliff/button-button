@@ -43,3 +43,11 @@ struct ConnectView: View {
         }
     }
 }
+
+#Preview("Waiting for a keyboard") {
+    ConnectView()
+        .environment(
+            KeyboardStore(library: DefinitionLibrary(directory: URL(fileURLWithPath: NSTemporaryDirectory())), watchesDevices: false)
+        )
+        .frame(width: 720, height: 520)
+}

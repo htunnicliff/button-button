@@ -149,3 +149,22 @@ struct NoticeBanner: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(tint.opacity(0.25)))
     }
 }
+
+#Preview("Keycaps") {
+    HStack(spacing: 8) {
+        KeyCapView(label: "A")
+        KeyCapView(label: "LCmd", kind: .modifier)
+        KeyCapView(label: "MO(1)", kind: .layer, isSelected: true)
+        KeyCapView(label: "Vol+", kind: .media, isDropTarget: true)
+        KeyCapView(label: "Esc", isInherited: true)
+        KeyCapView(label: "M0", kind: .macro)
+    }
+    .frame(height: 56)
+    .padding()
+}
+
+#Preview("Notice") {
+    NoticeBanner(text: "Showing a plain grid because KeyTuner has no layout for this keyboard.")
+        .padding()
+        .frame(width: 480)
+}

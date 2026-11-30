@@ -88,3 +88,19 @@ struct EffectCanvas: View {
         return column == 0 || column == count - 1
     }
 }
+
+#Preview("Effects") {
+    let names = ["Solid Color", "Breathing", "Band Spiral Val", "Cycle Left Right", "Reactive Multinexus", "Splash"]
+    VStack(alignment: .leading, spacing: 12) {
+        ForEach(names, id: \.self) { name in
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name).font(.caption)
+                EffectCanvas(effect: LightingEffect(name: name), hue: 0.55, saturation: 1, keyGap: 2, cornerRadius: 2)
+                    .frame(width: 260, height: 70)
+                    .padding(6)
+                    .background(Color.black.opacity(0.85), in: .rect(cornerRadius: 8))
+            }
+        }
+    }
+    .padding()
+}

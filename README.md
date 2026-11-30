@@ -20,7 +20,7 @@ A native macOS (SwiftUI) configurator for QMK keyboards running **VIA** or **Via
 You need macOS 15 or later and Xcode 16+ (or the Command Line Tools with Swift 6). The code builds in the Swift 6 language mode.
 
 ```bash
-Scripts/make-app.sh    # builds KeyTuner.app; drag it to /Applications
+Scripts/make-app.sh    # builds KeyTuner.app; drag it to /Applications (see Distribution to share it)
 # or, for a quick run from Terminal:
 swift run -c release
 # run the unit tests:
@@ -68,6 +68,28 @@ KEYTUNER_CORPUS=1 swift test --filter DefinitionCorpusTests
 ```
 
 Add `KEYTUNER_VIA_KEYBOARDS=/path/to/the-via/keyboards` to include the source definitions from a local checkout.
+
+## Logs
+
+KeyTuner logs to the unified log under the subsystem `local.keytuner` (categories HID, Keyboard, Layouts, Extensions). Watch it live with:
+
+```bash
+/usr/bin/log stream --predicate 'subsystem == "local.keytuner"' --level info
+```
+
+## Distribution
+
+`Scripts/make-app.sh` signs ad hoc by default, which runs on your own Mac. To share the app, sign with a Developer ID and notarize it (the Hardened Runtime is turned on automatically; KeyTuner isn't sandboxed):
+
+```bash
+CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" Scripts/make-app.sh
+```
+
+```bash
+Scripts/notarize.sh
+```
+
+The version lives in `Config/version.env`; the build number is the commit count.
 
 ## Formatting
 
