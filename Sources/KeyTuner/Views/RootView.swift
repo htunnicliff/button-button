@@ -6,6 +6,13 @@ enum AppSection: String, CaseIterable, Identifiable {
     case lighting
     case macros
     case settings
+    case tapDance
+    case combos
+    case keyOverrides
+    case qmkSettings
+
+    /// Sections only Vial firmware offers.
+    static let vialSections: [AppSection] = [.tapDance, .combos, .keyOverrides, .qmkSettings]
 
     var id: Self { self }
 
@@ -15,6 +22,10 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .lighting: "Lighting"
         case .macros: "Macros"
         case .settings: "Keyboard Settings"
+        case .tapDance: "Tap Dance"
+        case .combos: "Combos"
+        case .keyOverrides: "Key Overrides"
+        case .qmkSettings: "QMK Settings"
         }
     }
 
@@ -24,6 +35,10 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .lighting: "lightbulb.max"
         case .macros: "text.badge.plus"
         case .settings: "gearshape"
+        case .tapDance: "hand.tap"
+        case .combos: "rectangle.3.group"
+        case .keyOverrides: "arrow.triangle.swap"
+        case .qmkSettings: "slider.horizontal.3"
         }
     }
 }
@@ -53,6 +68,10 @@ struct RootView: View {
                             ContentUnavailableView("No Keyboard Settings", systemImage: "gearshape",
                                                    description: Text("This keyboard's firmware has no extra settings KeyTuner knows about."))
                         }
+                    case .tapDance: TapDanceScreen()
+                    case .combos: CombosScreen()
+                    case .keyOverrides: KeyOverridesScreen()
+                    case .qmkSettings: QMKSettingsScreen()
                     }
                 } else {
                     ConnectView()
@@ -63,6 +82,13 @@ struct RootView: View {
             .navigationSubtitle(store.connected?.displayName ?? "")
         }
         .frame(minWidth: 960, minHeight: 640)
+        .sheet(isPresented: $store.isUnlockSheetPresented) {
+            UnlockSheet()
+                .environment(store)
+        }
+        .onChange(of: store.isConnected) { _, connected in
+            if !connected { section = .keymap }
+        }
         .fileImporter(
             isPresented: Binding(get: { store.fileDialog != nil }, set: { if !$0 { store.fileDialog = nil } }),
             allowedContentTypes: [.json]

@@ -13,13 +13,24 @@ struct Sidebar: View {
             }
 
             Section("Configure") {
-                ForEach(visibleSections) { item in
+                ForEach(visibleSections.filter { !AppSection.vialSections.contains($0) }) { item in
                     Label(item.title, systemImage: item.systemImage)
                         .badge(badge(for: item))
                         .tag(item)
                 }
             }
             .disabled(!store.isConnected)
+
+            let vialItems = visibleSections.filter { AppSection.vialSections.contains($0) }
+            if !vialItems.isEmpty {
+                Section("Vial") {
+                    ForEach(vialItems) { item in
+                        Label(item.title, systemImage: item.systemImage)
+                            .badge(badge(for: item))
+                            .tag(item)
+                    }
+                }
+            }
 
             Section("Layout") {
                 LayoutCard()
@@ -37,6 +48,10 @@ struct Sidebar: View {
             switch section {
             case .lighting: store.mayHaveLighting
             case .settings: store.vendor?.hasSettings ?? false
+            case .tapDance: !(store.vial?.tapDances.isEmpty ?? true)
+            case .combos: !(store.vial?.combos.isEmpty ?? true)
+            case .keyOverrides: !(store.vial?.keyOverrides.isEmpty ?? true)
+            case .qmkSettings: !(store.vial?.settings.isEmpty ?? true)
             default: true
             }
         }
@@ -46,6 +61,9 @@ struct Sidebar: View {
         switch item {
         case .keymap where store.layerCount > 0: Text("\(store.layerCount)")
         case .macros where store.hasUnsavedMacros: Text("Edited")
+        case .tapDance: store.vial.map { Text("\($0.tapDances.filter { !$0.isEmpty }.count)") }
+        case .combos: store.vial.map { Text("\($0.combos.filter { !$0.isEmpty }.count)") }
+        case .keyOverrides: store.vial.map { Text("\($0.keyOverrides.filter { !$0.isEmpty && $0.isEnabled }.count)") }
         default: nil
         }
     }
@@ -106,6 +124,25 @@ private struct DeviceCard: View {
                 if let capabilities = store.vendor?.capabilities, !capabilities.isEmpty {
                     FlowTags(tags: capabilities)
                 }
+            }
+
+            if let vial = store.vial, let unlock = vial.unlock, !unlock.keys.isEmpty {
+                HStack(spacing: 6) {
+                    Image(systemName: vial.isUnlocked ? "lock.open.fill" : "lock.fill")
+                        .foregroundStyle(vial.isUnlocked ? Color.orange : .secondary)
+                    Text(vial.isUnlocked ? "Unlocked" : "Locked")
+                        .font(.caption)
+                    Spacer()
+                    Button(vial.isUnlocked ? "Lock" : "Unlock…") {
+                        if vial.isUnlocked {
+                            Task { await store.lockKeyboard() }
+                        } else {
+                            store.requestUnlock()
+                        }
+                    }
+                    .controlSize(.small)
+                }
+                .help("Vial keyboards stay locked against changes to macros and other powerful settings until you hold an unlock combination")
             }
 
             if store.isConnected {

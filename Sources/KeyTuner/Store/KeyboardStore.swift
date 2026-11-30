@@ -75,6 +75,13 @@ final class KeyboardStore {
     private(set) var connected: HIDDeviceInfo?
     /// Manufacturer extras the firmware offers beyond VIA, if any.
     private(set) var vendor: (any VendorExtension)?
+    /// Set when the firmware is Vial: its extra features and their current values.
+    var vial: VialState?
+    /// Shows the "hold these keys to unlock" sheet.
+    var isUnlockSheetPresented = false
+    /// Polls left until unlocked, and how many there were when unlocking started.
+    var unlockProgress: (remaining: Int, total: Int)?
+    @ObservationIgnored var actionAfterUnlock: (() -> Void)?
     private(set) var protocolVersion: Int?
 
     // MARK: Keymap
@@ -126,7 +133,7 @@ final class KeyboardStore {
 
     @ObservationIgnored private let hid: HIDManager?
     @ObservationIgnored private var handles: [UInt64: HIDDeviceHandle] = [:]
-    @ObservationIgnored private var client: VIAClient?
+    @ObservationIgnored private(set) var client: VIAClient?
     @ObservationIgnored private var userDisconnected = false
     @ObservationIgnored private var connecting = false
     @ObservationIgnored private var userChoseDevice = false
@@ -232,10 +239,17 @@ final class KeyboardStore {
     var hasUnsavedMacros: Bool { macros != savedMacros }
 
     /// The keycode numbering the connected firmware uses.
-    var keycodeDialect: Keycodes.Dialect { Keycodes.Dialect(protocolVersion: protocolVersion) }
+    var keycodeDialect: Keycodes.Dialect {
+        // Vial firmware reports VIA protocol 9 but has used QMK's current keycodes since Vial protocol 6.
+        if let vial { return vial.protocolVersion >= 6 ? .current : .legacy }
+        return Keycodes.Dialect(protocolVersion: protocolVersion)
+    }
+
+    /// How the firmware stores macro delays.
+    var macroFormat: MacroCodec.Format { vial == nil ? .via : .vial }
 
     /// Tap dance slots the firmware offers (Vial only; zero on VIA).
-    var tapDanceCount: Int { 0 }
+    var tapDanceCount: Int { vial?.tapDances.count ?? 0 }
 
     func layerName(_ layer: Int) -> String {
         // Keychron's QMK keymaps use: 0 Mac, 1 Mac Fn, 2 Windows, 3 Windows Fn.
@@ -290,7 +304,7 @@ final class KeyboardStore {
     var macroBytesUsed: Int? {
         var used = 0
         for macro in macros {
-            guard let encoded = try? MacroCodec.encode(macro) else { return nil }
+            guard let encoded = try? MacroCodec.encode(macro, format: macroFormat) else { return nil }
             used += encoded.count + 1
         }
         return used
@@ -363,7 +377,13 @@ final class KeyboardStore {
         connected = info
         userDisconnected = false
 
+        let vialVersion = await VialClient(client: client).protocolVersion()
+        if let vialVersion { vial = VialState(protocolVersion: vialVersion) }
+
         loadStoredDefinition(for: info)
+        if definition == nil, vialVersion != nil {
+            await loadDefinitionFromFirmware()
+        }
         if definition == nil, lookUpLayouts ?? downloadsLayouts {
             await lookUpDefinitionInVIALibrary()
         }
@@ -378,6 +398,7 @@ final class KeyboardStore {
             await self.readEncoders()
             await self.readLighting()
             await self.readMacros()
+            await self.readVial()
         }
         if !succeeded {
             // Leave the half-read keyboard so the UI doesn't show an empty, "connected" board.
@@ -393,6 +414,9 @@ final class KeyboardStore {
     func disconnect(userInitiated: Bool = false) {
         client = nil
         vendor = nil
+        vial = nil
+        isUnlockSheetPresented = false
+        unlockProgress = nil
         connected = nil
         protocolVersion = nil
         layerCount = 0
@@ -412,7 +436,7 @@ final class KeyboardStore {
     }
 
     @discardableResult
-    private func perform(_ message: String, _ work: () async throws -> Void) async -> Bool {
+    func perform(_ message: String, _ work: () async throws -> Void) async -> Bool {
         busy = true
         status = message
         defer { busy = false }
@@ -444,7 +468,7 @@ final class KeyboardStore {
                 for id in 0..<count {
                     for clockwise in [false, true] {
                         codes[EncoderSlot(layer: layer, id: id, clockwise: clockwise)] =
-                            try await client.encoderKeycode(layer: layer, id: id, clockwise: clockwise)
+                            try await encoderKeycode(client, layer: layer, id: id, clockwise: clockwise)
                     }
                 }
             }
@@ -461,6 +485,23 @@ final class KeyboardStore {
         }
         encoderCodes = codes
         encoderCount = count
+    }
+
+    /// Vial firmware has its own knob commands; VIA firmware uses VIA's.
+    private func encoderKeycode(_ client: VIAClient, layer: Int, id: Int, clockwise: Bool) async throws -> UInt16 {
+        if vial != nil {
+            let pair = try await VialClient(client: client).encoder(layer: layer, id: id)
+            return clockwise ? pair.clockwise : pair.counterclockwise
+        }
+        return try await client.encoderKeycode(layer: layer, id: id, clockwise: clockwise)
+    }
+
+    private func setEncoderKeycode(_ client: VIAClient, layer: Int, id: Int, clockwise: Bool, keycode: UInt16) async throws {
+        if vial != nil {
+            try await VialClient(client: client).setEncoder(layer: layer, id: id, clockwise: clockwise, keycode: keycode)
+        } else {
+            try await client.setEncoderKeycode(layer: layer, id: id, clockwise: clockwise, keycode: keycode)
+        }
     }
 
     private func readLighting() async {
@@ -486,7 +527,8 @@ final class KeyboardStore {
                 buffer = try await client.readMacroBuffer(size: size)
             }
             macroBufferSize = size
-            macros = MacroCodec.split(buffer, count: count).map { MacroCodec.decode($0) }
+            let format = macroFormat
+            macros = MacroCodec.split(buffer, count: count, format: format).map { MacroCodec.decode($0, format: format) }
         } catch {
             macros = []
             macroBufferSize = 0
@@ -532,7 +574,7 @@ final class KeyboardStore {
                     let index = (layer * rows + row) * cols + col
                     if index < self.keymap.count { self.keymap[index] = code }
                 case .encoder(let id, let clockwise):
-                    try await client.setEncoderKeycode(layer: layer, id: id, clockwise: clockwise, keycode: code)
+                    try await self.setEncoderKeycode(client, layer: layer, id: id, clockwise: clockwise, keycode: code)
                     self.encoderCodes[EncoderSlot(layer: layer, id: id, clockwise: clockwise)] = code
                 }
                 self.flash = FlashTarget(layer: layer, target: target)
@@ -616,8 +658,13 @@ final class KeyboardStore {
 
     func saveMacros() {
         guard let client else { return }
+        // Vial refuses macro changes until the keyboard is unlocked.
+        if let vial, !vial.isUnlocked {
+            requestUnlock { [weak self] in self?.saveMacros() }
+            return
+        }
         do {
-            let buffer = try MacroCodec.buildBuffer(macros, size: macroBufferSize)
+            let buffer = try MacroCodec.buildBuffer(macros, size: macroBufferSize, format: macroFormat)
             Task {
                 await self.perform("Saving macros…") {
                     try await client.writeMacroBuffer(buffer)
@@ -724,6 +771,12 @@ final class KeyboardStore {
         selection = nil
         if client != nil { Task { await self.reloadAll() } }
     }
+
+    func applyDefinition(_ parsed: KeyboardDefinition, source: DefinitionSource) {
+        apply(parsed, source: source)
+    }
+
+    var definitionLibrary: DefinitionLibrary { library }
 
     private func apply(_ parsed: KeyboardDefinition, source: DefinitionSource) {
         definition = parsed
@@ -839,7 +892,7 @@ final class KeyboardStore {
                 await self.perform("Restoring backup…") {
                     try await client.writeKeymap(keycodes)
                     for (slot, code) in encoders {
-                        try await client.setEncoderKeycode(layer: slot.layer, id: slot.id, clockwise: slot.clockwise, keycode: code)
+                        try await self.setEncoderKeycode(client, layer: slot.layer, id: slot.id, clockwise: slot.clockwise, keycode: code)
                     }
                     try await self.readKeymap()
                     await self.readEncoders()

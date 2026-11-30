@@ -35,16 +35,21 @@ SOFTWARE.
 
 ## QMK and VIA (interoperability only)
 
-KeyTuner is an independent implementation. It contains no code from QMK Firmware (GPL-2.0-or-later) or the VIA app (GPL-3.0). To talk to the keyboard it uses the protocol's public interface:
+KeyTuner is an independent implementation. It contains no code from QMK Firmware (GPL-2.0-or-later), the VIA app (GPL-3.0), Vial (vial-gui and vial-qmk, GPL-2.0) or Keychron's QMK fork (GPL-2.0). To talk to keyboards it uses their protocols' public interfaces:
 
-- VIA raw-HID command IDs and packet layout (QMK `quantum/via.h`)
-- QMK keycode numbers (keycodes v1) and the send_string macro byte format
+- VIA raw-HID command IDs, packet layout and layout-option packing (QMK `quantum/via.h`, the VIA app)
+- VIA's stock lighting menus (channels, value IDs and QMK's RGB Light effect names) and its `showIf` condition syntax
+- QMK keycode numbers (from QMK's keycode spec in `data/constants/keycodes`) and the send_string macro byte format
 - The names of QMK's RGB Matrix effects, used as dropdown labels when a VIA JSON has no lighting menus
+- Vial's command IDs, entry layouts (tap dance, combos, key overrides), QMK setting IDs and sizes, and macro delay encoding (vial-qmk `quantum/vial.h`, `qmk_settings.c`, `dynamic_keymap.c`)
+- Keychron's extra command IDs and feature bits (Keychron's QMK fork, `keyboards/keychron/common`)
+
+The KLE layout handling also follows how VIA's definition reader positions keys and layout options, so layouts match VIA.
 
 ## Keyboard definitions
 
-VIA JSON files (such as the one Keychron publishes for the V10 Max) are not bundled. Users download them and load them at run time.
+No keyboard definitions are bundled. KeyTuner loads the JSON a person picks, downloads a keyboard's definition from VIA's public library (usevia.app) when asked or automatically (sending only the vendor and product id), or reads it from Vial firmware. Definitions are stored only on the person's Mac. The opt-in corpus tests download VIA's definitions at test time; none are committed.
 
 ## Trademarks
 
-Keychron, VIA and QMK are names of their respective owners. KeyTuner isn't affiliated with or endorsed by them.
+Keychron, VIA, Vial and QMK are names of their respective owners. KeyTuner isn't affiliated with or endorsed by them.

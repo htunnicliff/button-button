@@ -1,6 +1,6 @@
 # KeyTuner
 
-A native macOS (SwiftUI) configurator for VIA-enabled QMK keyboards, built for the **Keychron V10 Max (Alice layout)**. It talks to the keyboard over the same raw-HID VIA protocol that VIA and Keychron Launcher use, so changes are saved on the keyboard itself.
+A native macOS (SwiftUI) configurator for QMK keyboards running **VIA** or **Vial** firmware. It talks to the keyboard over the same raw-HID protocol those apps use, so changes are saved on the keyboard itself. It started as a tool for the Keychron V10 Max (Alice layout) and works with any VIA or Vial board.
 
 ## What it does
 
@@ -11,6 +11,9 @@ A native macOS (SwiftUI) configurator for VIA-enabled QMK keyboards, built for t
 - **Lighting:** a live preview of the effect, a hue/saturation wheel with swatches, an effect gallery with search, and brightness and speed sliders. If the JSON has its own menus, KeyTuner uses them.
 - **Macros:** press Record and type: text stays text, and shortcuts become `{down LCmd}{tap Space}{up LCmd}`-style tokens. You can also write `{tap Enter}`, `{down LCmd}`, `{up LCmd}` and `{delay 100}` tokens yourself.
 - **Backup:** export or import the whole keymap as JSON, or reset to the factory keymap.
+- **Layouts for any keyboard:** KeyTuner remembers a layout per keyboard. If it has none, it downloads one from VIA's public library (you can turn this off in Settings), reads it from the firmware on Vial boards, or you can load the maker's VIA JSON.
+- **Vial:** tap dance, combos, key overrides and common QMK settings (tapping term, one-shot and auto-shift timing, mouse keys). Vial keeps macros and other powerful settings locked until you hold an unlock key combination; KeyTuner shows which keys on a drawing of your keyboard.
+- **Keychron extras:** firmware version, the active Mac/Windows layer, and debounce settings, detected by asking the firmware.
 
 ## Build
 
@@ -55,6 +58,16 @@ All paths are under `Sources/KeyTuner/`.
 Unit tests for the parsers and codecs live in `Tests/KeyTunerTests/`.
 
 The app icon is drawn in code by `Scripts/render-icon.swift`. After changing it, run `Scripts/make-icon.sh` to regenerate `Resources/AppIcon.icns`.
+
+## Tests
+
+`swift test` runs the unit tests and whole-flow tests against a simulated VIA (and Vial) keyboard. Two opt-in checks parse every keyboard definition VIA publishes and compare key positions with VIA's own parse:
+
+```bash
+KEYTUNER_CORPUS=1 swift test --filter DefinitionCorpusTests
+```
+
+Add `KEYTUNER_VIA_KEYBOARDS=/path/to/the-via/keyboards` to include the source definitions from a local checkout.
 
 ## Licenses
 

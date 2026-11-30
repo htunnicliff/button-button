@@ -64,7 +64,7 @@ private struct MacroRow: View {
 
     var body: some View {
         let text = index < store.macros.count ? store.macros[index] : ""
-        let isValid = (try? MacroCodec.encode(text)) != nil
+        let isValid = (try? MacroCodec.encode(text, format: store.macroFormat)) != nil
         let isEdited = index < store.savedMacros.count && store.savedMacros[index] != text
 
         HStack(spacing: 10) {
@@ -233,7 +233,7 @@ private struct MacroEditor: View {
     private var validationError: String? {
         guard index < store.macros.count else { return nil }
         do {
-            _ = try MacroCodec.encode(store.macros[index])
+            _ = try MacroCodec.encode(store.macros[index], format: store.macroFormat)
             return nil
         } catch {
             return error.localizedDescription
