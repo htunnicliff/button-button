@@ -1,4 +1,4 @@
-// Renders ButtonButton's app icon: a "K" keycap seen at an angle, its letter engraved, ringed at the base
+// Renders ButtonButton's app icon: a "B" keycap seen at an angle, its letter engraved, ringed at the base
 // by a thin rainbow underglow.
 // Usage: swift Scripts/render-icon.swift <output.png>
 //        swift Scripts/render-icon.swift --layers <folder>
@@ -261,13 +261,13 @@ func frontWall(_ scene: Scene) -> [CGPoint] {
     return baseFront.sorted { $0.x < $1.x } + topFront.sorted { $0.x > $1.x }
 }
 
-/// A "K" cut into the top face: the glyph outline projected onto the face, the cut filled dark, with a
-/// shadow cast by the far wall inside the cut and a lit lip along its near edges.
+/// A "B" in the system monospaced font (SF Mono), cut into the top face: the glyph outline projected onto
+/// the face, the cut filled dark, with a shadow cast by the far wall inside the cut. The letter's counters
+/// stay part of the surface (glyph outlines use non-zero winding).
 func drawEngravedLetter(_ context: CGContext, _ scene: Scene) {
-    let base = NSFont.systemFont(ofSize: 1000, weight: .heavy)
-    let font = NSFont(descriptor: base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor, size: 1000) ?? base
+    let font = NSFont.monospacedSystemFont(ofSize: 1000, weight: .bold)
     var glyph = CGGlyph()
-    var character = UniChar(("K" as Character).asciiValue!)
+    var character = UniChar(("B" as Character).asciiValue!)
     CTFontGetGlyphsForCharacters(font, &character, &glyph, 1)
     guard let outline = CTFontCreatePathForGlyph(font, glyph, nil) else { return }
     let box = outline.boundingBoxOfPath
