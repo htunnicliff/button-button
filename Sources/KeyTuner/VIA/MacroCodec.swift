@@ -12,7 +12,7 @@ enum MacroError: LocalizedError {
         case .unclosedToken:
             return String(localized: "A { has no matching }. Type {{ for a literal {.")
         case .nonASCII(let character):
-            return String(localized: "\"\(character)\" can't be typed by a macro. Macros can only type plain ASCII (US layout).")
+            return String(localized: "\"\(String(character))\" can't be typed by a macro. Macros can only type plain ASCII (US layout).")
         case .badToken(let token):
             return
                 "\"{\(token)}\" isn't understood. Use {tap X}, {down X}, {up X}, {delay ms} or {raw hex…}, where X is a key name like Enter, LCmd or 0x04."

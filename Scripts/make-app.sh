@@ -13,8 +13,16 @@ cd "$(dirname "$0")/.."
 source Config/version.env
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/KeyTuner"
+# Release build with Xcode's toolchain (xcrun), which can also emit the compile-time constants
+# the App Intents metadata step reads.
+SCRATCH=".build/app"
+PROTOCOLS="$SCRATCH/const-extract-protocols.json"
+mkdir -p "$SCRATCH"
+echo '["AppIntent","EntityQuery","AppEntity","TransientEntity","AppEnum","AppShortcutProviding","AppShortcutsProvider","AnyResolverProviding","AppIntentsPackage","DynamicOptionsProvider","_IntentValueRepresentable","_AssistantIntentsProvider","_GenerativeFunctionExtractable","IntentValueQuery","Resolver"]' > "$PROTOCOLS"
+xcrun swift build -c release --scratch-path "$SCRATCH" \
+    -Xswiftc -emit-const-values \
+    -Xswiftc -Xfrontend -Xswiftc -const-gather-protocols-file -Xswiftc -Xfrontend -Xswiftc "$PWD/$PROTOCOLS"
+BIN="$(xcrun swift build -c release --scratch-path "$SCRATCH" --show-bin-path)/KeyTuner"
 
 APP="KeyTuner.app"
 rm -rf "$APP"
@@ -24,6 +32,21 @@ cp "$BIN" "$APP/Contents/MacOS/KeyTuner"
 cp THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
 # Strings: compile the String Catalog into <language>.lproj/Localizable.strings for Bundle.main.
 xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP/Contents/Resources" >/dev/null
+# App Intents: Shortcuts and Siri only see the app's actions through Metadata.appintents, which Xcode
+# normally generates; do the same here from the sources and the compiler's constant values.
+find "$PWD/Sources" -name '*.swift' > "$SCRATCH/sources.txt"
+find "$SCRATCH" -name '*.swiftconstvalues' -path '*release*' > "$SCRATCH/constvalues.txt" 2>/dev/null || true
+find "$SCRATCH" -name '*.swiftconstvalues' -path '*Release*' >> "$SCRATCH/constvalues.txt" 2>/dev/null || true
+TOOLCHAIN="$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")"
+if ! xcrun appintentsmetadataprocessor --output "$APP/Contents/Resources" --toolchain-dir "$TOOLCHAIN" \
+        --module-name KeyTuner --sdk-root "$(xcrun --show-sdk-path)" \
+        --xcode-version "$(xcodebuild -version | awk '/Build version/ { print $3 }')" \
+        --platform-family macOS --deployment-target "$MINIMUM_MACOS" \
+        --target-triple "$(uname -m)-apple-macos$MINIMUM_MACOS" \
+        --source-file-list "$SCRATCH/sources.txt" --swift-const-vals-list "$SCRATCH/constvalues.txt" \
+        --binary-file "$BIN" --force >"$SCRATCH/appintents.log" 2>&1; then
+    echo "App Intents metadata wasn't generated (see $SCRATCH/appintents.log); Shortcuts won't list KeyTuner's actions." >&2
+fi
 # Privacy manifest: declares UserDefaults use (reason CA92.1) and no tracking or data collection.
 cp Resources/PrivacyInfo.xcprivacy "$APP/Contents/Resources/"
 # The Icon Composer icon (Liquid Glass on macOS 26) compiles into Assets.car, plus a flat AppIcon.icns

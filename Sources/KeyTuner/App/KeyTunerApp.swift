@@ -1,3 +1,4 @@
+import AppIntents
 import AppKit
 import SwiftUI
 
@@ -16,7 +17,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct KeyTunerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var store = KeyboardStore()
+    @State private var store: KeyboardStore
+
+    init() {
+        let store = KeyboardStore()
+        _store = State(initialValue: store)
+        // Shortcuts actions run in this process and act on the same keyboard connection.
+        AppDependencyManager.shared.add(dependency: store)
+    }
 
     var body: some Scene {
         Window("KeyTuner", id: "main") {

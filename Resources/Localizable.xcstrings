@@ -56,6 +56,9 @@
     "%u ms" : {
 
     },
+    "0 to 100 percent" : {
+
+    },
     "A { has no matching }. Type {{ for a literal {." : {
 
     },
@@ -66,6 +69,9 @@
 
     },
     "An approximation drawn by KeyTuner; your keyboard's firmware has the final say" : {
+
+    },
+    "An effect name as shown in KeyTuner, such as Breathing or Solid Color" : {
 
     },
     "Any keycode: 0x2104, KC_A, Enter…" : {
@@ -448,7 +454,13 @@
     "Lighting" : {
 
     },
+    "Lighting Effect" : {
+
+    },
     "Lighting preview" : {
+
+    },
+    "Lighting set to %@." : {
 
     },
     "Load VIA JSON…" : {
@@ -539,6 +551,9 @@
     "No effects match “%@”." : {
 
     },
+    "No keyboard is connected to KeyTuner. Plug it in with a cable." : {
+
+    },
     "No keycodes match “%@”." : {
 
     },
@@ -623,10 +638,19 @@
     "Read from the keyboard (Vial)" : {
 
     },
+    "Reads everything from the keyboard again." : {
+
+    },
     "Ready" : {
 
     },
     "Ready to Connect" : {
+
+    },
+    "Reconnect" : {
+
+    },
+    "Reconnect Keyboard" : {
 
     },
     "Record" : {
@@ -695,6 +719,15 @@
     "Send the tap if a hold is released without pressing another key." : {
 
     },
+    "Set Keyboard Brightness" : {
+
+    },
+    "Set Keyboard Lighting Effect" : {
+
+    },
+    "Sets the lighting brightness of the keyboard connected to KeyTuner." : {
+
+    },
     "Show keycodes" : {
 
     },
@@ -717,6 +750,9 @@
 
     },
     "Suppressed modifiers" : {
+
+    },
+    "Switches the lighting effect of the keyboard connected to KeyTuner, by name." : {
 
     },
     "Symmetric defer (global)" : {
@@ -776,6 +812,9 @@
     "That file isn't a VIA keyboard definition (expected a JSON object)." : {
 
     },
+    "The connected keyboard has no brightness control KeyTuner can set." : {
+
+    },
     "The definition has no \"layouts.keymap\" or \"layouts.keys\"." : {
 
     },
@@ -789,6 +828,9 @@
 
     },
     "The keyboard didn't store the layout option" : {
+
+    },
+    "The keyboard has no lighting effect called %@." : {
 
     },
     "The keyboard is not connected." : {
