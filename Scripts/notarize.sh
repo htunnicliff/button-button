@@ -17,6 +17,7 @@ if ! codesign --display --verbose=2 "$APP" 2>&1 | grep -q "flags=.*runtime"; the
 fi
 
 ditto -c -k --keepParent "$APP" "$ZIP"
-xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait
+# NOTARY_KEYCHAIN points at a non-default keychain holding the profile (the release workflow uses one).
+xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" ${NOTARY_KEYCHAIN:+--keychain "$NOTARY_KEYCHAIN"} --wait
 xcrun stapler staple "$APP"
 spctl --assess --type execute --verbose "$APP"

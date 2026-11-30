@@ -13,6 +13,7 @@ A native macOS (SwiftUI) configurator for QMK keyboards running **VIA** or **Via
 - **Backup:** export or import the whole keymap as JSON, or reset to the factory keymap.
 - **Layouts for any keyboard:** KeyTuner remembers a layout per keyboard. If it has none, it downloads one from VIA's public library (you can turn this off in Settings), reads it from the firmware on Vial boards, or you can load the maker's VIA JSON.
 - **Vial:** tap dance, combos, key overrides and common QMK settings (tapping term, one-shot and auto-shift timing, mouse keys). Vial keeps macros and other powerful settings locked until you hold an unlock key combination; KeyTuner shows which keys on a drawing of your keyboard.
+- **Shortcuts and Siri:** "Set Keyboard Brightness", "Set Keyboard Lighting Effect" and "Reconnect Keyboard" actions.
 - **Keychron extras:** firmware version, the active Mac/Windows layer, and debounce settings, detected by asking the firmware.
 
 ## Build
@@ -77,6 +78,26 @@ KeyTuner logs to the unified log under the subsystem `local.keytuner` (categorie
 /usr/bin/log stream --predicate 'subsystem == "local.keytuner"' --level info
 ```
 
+## Releases
+
+Two GitHub Actions workflows live in `.github/workflows/`:
+
+- **CI** (every push and pull request): swift-format lint, build, tests, a check that the String Catalog is current, and an ad-hoc-signed `KeyTuner.app` uploaded as a build artifact.
+- **Release** (push a tag such as `v1.2.0`): tests, builds with the tag's version, signs with your Developer ID and the Hardened Runtime, notarizes and staples, then publishes a GitHub release with the zipped app and its SHA-256.
+
+The release workflow needs these repository secrets:
+
+| Secret | What it holds |
+| --- | --- |
+| `DEVELOPER_ID_CERTIFICATE_P12` | Your "Developer ID Application" certificate and private key, exported as .p12 and base64-encoded (`base64 -i cert.p12 \| pbcopy`) |
+| `DEVELOPER_ID_CERTIFICATE_PASSWORD` | The .p12 export password |
+| `DEVELOPER_ID_IDENTITY` | The identity name, e.g. `Developer ID Application: Your Name (TEAMID)` |
+| `APP_STORE_CONNECT_KEY_ID` | An App Store Connect API key's ID (Users and Access → Integrations → Keys) |
+| `APP_STORE_CONNECT_ISSUER_ID` | That key's issuer ID |
+| `APP_STORE_CONNECT_KEY_P8` | The downloaded `AuthKey_<id>.p8`, base64-encoded |
+
+Before the first public release, change `BUNDLE_IDENTIFIER` in `Config/version.env` from `local.keytuner` to a reverse-DNS name you own.
+
 ## Distribution
 
 `Scripts/make-app.sh` signs ad hoc by default, which runs on your own Mac. To share the app, sign with a Developer ID and notarize it (the Hardened Runtime is turned on automatically; KeyTuner isn't sandboxed):
@@ -89,7 +110,21 @@ CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" Scripts/make-ap
 Scripts/notarize.sh
 ```
 
-The version lives in `Config/version.env`; the build number is the commit count.
+The version lives in `Config/version.env` (the release workflow overrides it from the tag); the build number is the commit count.
+
+## Localization
+
+User-facing text lives in `Resources/Localizable.xcstrings`. After changing text, refresh the catalog (CI fails if you forget):
+
+```bash
+Scripts/update-strings.sh
+```
+
+To add a language, open the catalog in Xcode and add it; `make-app.sh` compiles the catalog into the app.
+
+## App icon
+
+`Resources/AppIcon.icon` is an Icon Composer document (macOS 26's layered Liquid Glass icons); `make-app.sh` compiles it with `actool`. `Resources/AppIcon.icns` is the flat fallback. Both come from `Scripts/render-icon.swift` via `Scripts/make-icon.sh`.
 
 ## Formatting
 
